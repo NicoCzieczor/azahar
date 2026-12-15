@@ -27,7 +27,8 @@ namespace {
 std::atomic<bool> g_pending{false};
 std::mutex g_mutex;
 SnapshotDone g_done;
-uint64_t g_lastTitleId = 0;   // nur im Emu-Thread: erkennt Spielwechsel ohne jedes Mal moduleForCode zu suchen
+uint64_t g_lastTitleId = 0;                 // nur im Emu-Thread: erkennt Spielwechsel ohne jedes Mal moduleForCode zu suchen
+std::atomic<uint64_t> g_currentTitleId{0};  // für die Oberfläche (AzaharHost::gameCode)
 
 // Der Spielprozess: die zuletzt gestartete Anwendung (Title-ID 00040000…). Mit HLE-Systemmodulen gibt es ohnehin
 // nur einen Prozess; zur Sicherheit sonst der gerade laufende.
@@ -82,6 +83,7 @@ void feedSession(Core::System& system)
     if (titleId != g_lastTitleId)
     {
         g_lastTitleId = titleId;
+        g_currentTitleId.store(titleId, std::memory_order_release);
         const nuzlocke::GameModule* mod =
             titleId ? nuzlocke::moduleForCode(nuzlocke::oras::titleCode(titleId)) : nullptr;
         session().setGame(mod);
@@ -158,6 +160,11 @@ nuzlocke::Session& session()
 {
     static nuzlocke::Session s;
     return s;
+}
+
+unsigned long long currentTitleId()
+{
+    return g_currentTitleId.load(std::memory_order_acquire);
 }
 
 void install(Core::System& system)

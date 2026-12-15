@@ -18,9 +18,9 @@ scripts/msys.sh '
 set -e
 BIN=build/bin/Release
 EXE=$BIN/PokeHub3DS.exe
-# Qt: DLLs und Plugins (Plattform, Stile, Bilder, Multimedia …)
-windeployqt6 --no-translations --no-system-d3d-compiler --no-opengl-sw "$EXE" >/dev/null
-printf "[Paths]\nPrefix = .\nPlugins = .\n" > $BIN/qt.conf
+# Qt: DLLs, Plugins (Plattform, Stile, Bilder, Multimedia …) und die QML-Module der PokéHub-Seiten
+windeployqt6 --qmldir src/nuzlocke/desktop/qml --no-translations --no-system-d3d-compiler --no-opengl-sw "$EXE" >/dev/null
+printf "[Paths]\nPrefix = .\nPlugins = .\nQmlImports = qml\n" > $BIN/qt.conf
 # Alles andere aus MSYS2 (FFmpeg, OpenSSL, Compiler-Laufzeit …), auch was die Plugins brauchen – bis nichts mehr fehlt
 for round in 1 2 3 4 5; do
   new=0

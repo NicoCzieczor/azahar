@@ -18,6 +18,7 @@
 #include <QFile>
 #include <QFontDatabase>
 #include <QInputDialog>
+#include <QKeySequence>
 #include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
@@ -37,10 +38,13 @@
 #include "core/core.h"
 #include "nuzlocke/core/game_data.h"
 #include "nuzlocke/core/game_module.h"
+#include "nuzlocke/core/game_oras.h"
 #include "nuzlocke/core/log.h"
 #include "nuzlocke/core/ram3ds.h"
 #include "nuzlocke/core/save_block.h"
 #include "nuzlocke/core/session.h"
+#include "nuzlocke/desktop/PokeHubHost.h"
+#include "nuzlocke/desktop/PokeHubPanel.h"
 #include "pokehub3ds/pokehub3ds.h"
 
 // Statische Bibliothek → Qt-Ressource explizit anmelden, sonst lässt der Linker sie weg (muss im globalen Namespace stehen)
@@ -55,14 +59,15 @@ namespace {
 
 const QString kAppName = QStringLiteral("PokéHub 3DS");
 
-std::shared_ptr<const nuzlocke::GameData> originalData(const std::string& name)
+std::shared_ptr<const nuzlocke::GameData> originalData(const std::string& name, const std::string& variant = {})
 {
     static std::mutex mutex;
     static std::map<std::string, std::shared_ptr<const nuzlocke::GameData>> loaded;
     std::lock_guard lock(mutex);
-    if (auto it = loaded.find(name); it != loaded.end())
+    const std::string key = name + "#" + variant;
+    if (auto it = loaded.find(key); it != loaded.end())
         return it->second;
-    std::shared_ptr<const nuzlocke::GameData>& data = loaded[name];
+    std::shared_ptr<const nuzlocke::GameData>& data = loaded[key];
 
     QElapsedTimer timer;
     timer.start();
@@ -76,16 +81,17 @@ std::shared_ptr<const nuzlocke::GameData> originalData(const std::string& name)
     const QByteArray bytes = file.readAll();
 
     std::string error;
-    data = nuzlocke::GameData::fromJson(bytes.toStdString(), &error);
+    data = nuzlocke::GameData::fromJson(bytes.toStdString(), &error, variant);
     if (!data)
     {
         nuzlocke::Log::write("Spieldaten konnten nicht gelesen werden (" + name + "): " + error);
         return nullptr;
     }
 
-    nuzlocke::Log::write("Spieldaten geladen (" + name + "): " + std::to_string(data->speciesCount()) + " Pokémon, " +
-                         std::to_string(data->moveCount()) + " Attacken, " + std::to_string(data->types.size()) +
-                         " Typen (" + std::to_string(timer.elapsed()) + " ms)");
+    nuzlocke::Log::write("Spieldaten geladen (" + name + (variant.empty() ? "" : ", " + data->gameName) + "): " +
+                         std::to_string(data->speciesCount()) + " Pokémon, " + std::to_string(data->moveCount()) +
+                         " Attacken, " + std::to_string(data->types.size()) + " Typen (" +
+                         std::to_string(timer.elapsed()) + " ms)");
     return data;
 }
 
@@ -275,6 +281,42 @@ void showLive(QMainWindow* window)
     dialog->activateWindow();
 }
 
+// Verbindet das gemeinsame QML-PokéHub-Fenster mit Azahar (ORAS)
+class AzaharHost final : public QObject, public pokehub::Host
+{
+public:
+    AzaharHost(QMainWindow* parent, Core::System& sys) : QObject(parent), system(sys) {}
+
+    bool emuIsActive() const override { return system.IsPoweredOn(); }
+    std::string gameCode() const override
+    {
+        const unsigned long long id = currentTitleId();
+        return id ? nuzlocke::oras::titleCode(id) : std::string();
+    }
+    nuzlocke::Session* session() const override { return &pokehub3ds::session(); }
+    const nuzlocke::GameData* defaultData() const override
+    {
+        return pokehub3ds::originalData(nuzlocke::orasModule().dataFile()).get();
+    }
+    const nuzlocke::GameData* originalData(const std::string& file, const std::string& variant) const override
+    {
+        return pokehub3ds::originalData(file, variant).get();
+    }
+    // Phase 5: nur Team & Boxen und Verlauf – Begegnungen (Phase 6), Duo (7), Run (9), Nachschlagen/Rechner (10)
+    // bleiben bis dahin auf der Startseite ausgeblendet (Nico 15.12.2026)
+    QVariantMap features() const override
+    {
+        return {
+            {QStringLiteral("team"), true},     {QStringLiteral("history"), true}, {QStringLiteral("run"), false},
+            {QStringLiteral("routes"), false},  {QStringLiteral("duo"), false},    {QStringLiteral("pokedex"), false},
+            {QStringLiteral("types"), false},   {QStringLiteral("catch"), false},  {QStringLiteral("damage"), false},
+        };
+    }
+
+private:
+    Core::System& system;
+};
+
 QString logPath()
 {
     return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("pokehub.log"));
@@ -412,6 +454,30 @@ void installQt(QMainWindow* window, Core::System& system)
     const QList<QAction*> existing = bar->actions();
     auto* menu = new QMenu(QStringLiteral("PokéHub"), bar);
     bar->insertMenu(existing.isEmpty() ? nullptr : existing.last(), menu);
+
+    // Das gemeinsame PokéHub-Fenster (QML, rechts neben dem Spiel) lädt kurz nach dem Start im Hintergrund vor
+    auto* host = new AzaharHost(window, system);
+    auto* panel = new PokeHubPanel(window, host);
+    QTimer::singleShot(1500, panel, &PokeHubPanel::preload);
+
+    QAction* actOpen = menu->addAction(QStringLiteral("PokéHub öffnen"));
+    const QKeySequence openKey(Qt::CTRL | Qt::Key_P);
+    // Azahar belegt Strg+P standardmäßig mit „Capture Screenshot“ (ApplicationShortcut) → sonst „ambiguous shortcut“
+    for (QAction* a : window->findChildren<QAction*>())
+    {
+        if (a != actOpen && a->shortcut() == openKey)
+        {
+            a->setShortcut(QKeySequence());
+            QObject::connect(a, &QAction::changed, window, [a, openKey] {
+                if (a->shortcut() == openKey)
+                    a->setShortcut(QKeySequence());
+            });
+        }
+    }
+    actOpen->setShortcut(openKey);
+    actOpen->setShortcutContext(Qt::ApplicationShortcut);
+    QObject::connect(actOpen, &QAction::triggered, panel, &PokeHubPanel::toggle);
+    menu->addSeparator();
 
     QMenu* dev = menu->addMenu(QStringLiteral("Entwickler"));
     QObject::connect(dev->addAction(QStringLiteral("Live-Spielstand…")), &QAction::triggered, window,

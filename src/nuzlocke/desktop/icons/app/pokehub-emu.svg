@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<!-- PokéHub Emu – erzeugt von tools/pokehub/gen-icon.mjs, nicht von Hand ändern -->
+<defs>
+  <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512"><stop offset="0" stop-color="#25496e"/><stop offset="0.55" stop-color="#161b3f"/><stop offset="1" stop-color="#433a2a"/></linearGradient>
+  <linearGradient id="neon" gradientUnits="userSpaceOnUse" x1="90" y1="90" x2="430" y2="420"><stop offset="0" stop-color="#ffd60a"/><stop offset="0.5" stop-color="#a5dd7a"/><stop offset="1" stop-color="#4dd5ff"/></linearGradient>
+  <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b"/>
+    <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.65"/></feComponentTransfer>
+    <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+<rect width="512" height="512" rx="0" fill="url(#bg)"/>
+<g transform="translate(256 256) scale(1) translate(-256 -256)">
+  <g filter="url(#glow)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M144 84H330L368 122V410Q368 428 350 428H162Q144 428 144 410Z" fill="none" stroke="url(#neon)" stroke-width="16"/>
+    <path d="M186 108V134" fill="none" stroke="url(#neon)" stroke-width="8" opacity="0.7"/>
+    <path d="M210 108V134" fill="none" stroke="url(#neon)" stroke-width="8" opacity="0.7"/>
+    <path d="M234 108V134" fill="none" stroke="url(#neon)" stroke-width="8" opacity="0.7"/>
+    <path d="M258 108V134" fill="none" stroke="url(#neon)" stroke-width="8" opacity="0.7"/>
+    <path d="M282 108V134" fill="none" stroke="url(#neon)" stroke-width="8" opacity="0.7"/>
+    <path d="M186,164H326A14,14 0 0,1 340,178V378A14,14 0 0,1 326,392H186A14,14 0 0,1 172,378V178A14,14 0 0,1 186,164Z" fill="none" stroke="url(#neon)" stroke-width="10"/>
+    <path d="M194,278A62,62 0 1,1 318,278A62,62 0 1,1 194,278Z" fill="none" stroke="url(#neon)" stroke-width="12"/>
+    <path d="M194,278H232M280,278H318" fill="none" stroke="url(#neon)" stroke-width="10"/>
+    <path d="M234,278A22,22 0 1,1 278,278A22,22 0 1,1 234,278Z" fill="url(#neon)"/>
+    <path d="M245,278A11,11 0 1,1 267,278A11,11 0 1,1 245,278Z" fill="none" stroke="#12142e" stroke-width="7"/>
+  </g></g>
+</svg>

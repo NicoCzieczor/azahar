@@ -31,6 +31,9 @@ void install(Core::System& system);
 // und sichert den letzten Run-Stand).
 nuzlocke::Session& session();
 
+// Title-ID des aktuell (oder zuletzt) laufenden Spiels (0 = keins). Threadsicher aus der Oberfläche lesbar.
+unsigned long long currentTitleId();
+
 // Title-IDs von Omega Rubin / Alpha Saphir
 constexpr unsigned long long kTitleOR = 0x000400000011C400ULL;
 constexpr unsigned long long kTitleAS = 0x000400000011C500ULL;
