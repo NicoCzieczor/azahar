@@ -208,13 +208,17 @@ private:
         }
         const nuzlocke::SaveContents s = nuzlocke::readLive(*d, *live.save);
         const nuzlocke::TrainerInfo& t = s.trainer;
+        const nuzlocke::NamePair* place = d->mapLocation(s.map);
+        const QString where = place && !place->de.empty()
+                                  ? QStringLiteral("%1 (Zone %2)").arg(qs(place->de)).arg(s.map)
+                                  : QStringLiteral("Zone %1").arg(s.map);
         out << QString();
-        out << QStringLiteral("Trainer: %1 · ID %2 · %3 Orden · Spielzeit %4 · Zone %5")
+        out << QStringLiteral("Trainer: %1 · ID %2 · %3 Orden · Spielzeit %4 · %5")
                    .arg(qs(t.name))
                    .arg(t.tid, 5, 10, QLatin1Char('0'))
                    .arg(t.badgeCount)
                    .arg(playTimeText(t.playTime))
-                   .arg(s.map);
+                   .arg(where);
         out << QString();
         out << QStringLiteral("Team (%1):").arg(s.party.size());
         for (size_t i = 0; i < s.party.size(); i++)
