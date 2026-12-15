@@ -4651,13 +4651,14 @@ void GMainWindow::OnSwitchDiskResources(VideoCore::LoadCallbackStage stage, std:
 void GMainWindow::UpdateWindowTitle() {
     const QString full_name = QString::fromUtf8(Common::g_build_fullname);
 
+    // PokéHub: eigener Name im Titel (Azahar-Version bleibt sichtbar)
     if (game_title.isEmpty()) {
-        setWindowTitle(QStringLiteral("Azahar %1").arg(full_name));
+        setWindowTitle(QStringLiteral("PokéHub 3DS (Azahar %1)").arg(full_name));
     } else {
-        setWindowTitle(QStringLiteral("Azahar %1 | %2").arg(full_name, game_title));
-        render_window->setWindowTitle(
-            QStringLiteral("Azahar %1 | %2 | %3").arg(full_name, game_title, tr("Primary Window")));
-        secondary_window->setWindowTitle(QStringLiteral("Azahar %1 | %2 | %3")
+        setWindowTitle(QStringLiteral("PokéHub 3DS (Azahar %1) | %2").arg(full_name, game_title));
+        render_window->setWindowTitle(QStringLiteral("PokéHub 3DS (Azahar %1) | %2 | %3")
+                                          .arg(full_name, game_title, tr("Primary Window")));
+        secondary_window->setWindowTitle(QStringLiteral("PokéHub 3DS (Azahar %1) | %2 | %3")
                                              .arg(full_name, game_title, tr("Secondary Window")));
     }
 }

@@ -4,7 +4,8 @@ add_executable(citra_meta
     precompiled_headers.h
 )
 
-set_target_properties(citra_meta PROPERTIES OUTPUT_NAME "azahar")
+# PokéHub: eigener Name, damit die .exe neben dem normalen Azahar nicht verwechselt wird
+set_target_properties(citra_meta PROPERTIES OUTPUT_NAME "PokeHub3DS")
 
 if (BSD STREQUAL "NetBSD")
     include(DisablePaxMprotect)
