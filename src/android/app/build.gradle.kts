@@ -28,7 +28,8 @@ val downloadedJniLibsPath = "${layout.buildDirectory.get().asFile.path}/download
 android {
     namespace = "org.citra.citra_emu"
 
-    compileSdkVersion = "android-37"
+    // PokéHub: Das SDK-Paket für API 37 heißt nur noch „android-37.0“ (ein „android-37“ gibt es nicht zum Laden)
+    compileSdkVersion = "android-37.0"
     ndkVersion = "27.3.13750724"
 
     compileOptions {
@@ -63,7 +64,8 @@ android {
     defaultConfig {
         // The application ID refers to Lime3DS to allow for
         // the Play Store listing, which was originally set up for Lime3DS, to still be used.
-        applicationId = "org.azahar_emu.azahar"
+        // PokéHub: eigene App neben dem normalen Azahar (Paketname des Projekts bleibt org.citra.citra_emu)
+        applicationId = "de.nicoczieczor.pokehub3ds"
         minSdk = 29
         targetSdk = 37
         versionCode = autoVersion
