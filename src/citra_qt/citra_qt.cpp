@@ -89,6 +89,7 @@
 #include "citra_qt/util/clickable_label.h"
 #include "citra_qt/util/graphics_device_info.h"
 #include "citra_qt/util/util.h"
+#include "pokehub3ds/pokehub3ds_qt.h" // PokéHub
 #include "common/arch.h"
 #include "common/common_paths.h"
 #include "common/dynamic_library.h"
@@ -470,6 +471,7 @@ GMainWindow::GMainWindow(Core::System& system_)
     ConnectAppEvents();
     ConnectMenuEvents();
     ConnectWidgetEvents();
+    pokehub3ds::installQt(this, system); // PokéHub: Menü, Log, Andocken an den Emu-Thread
 
     LOG_INFO(Frontend, "Azahar Version: {} | {}-{}", Common::g_build_fullname, Common::g_scm_branch,
              Common::g_scm_desc);
