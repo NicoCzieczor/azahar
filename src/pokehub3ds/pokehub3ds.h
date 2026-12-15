@@ -14,15 +14,22 @@ namespace Core {
 class System;
 }
 
-namespace nuzlocke::ram3ds {
+namespace nuzlocke {
+class Session;
+namespace ram3ds {
 struct Dump;
 }
+} // namespace nuzlocke
 
 namespace pokehub3ds {
 
 // Einmal beim Programmstart aufrufen, solange die Emulation noch nicht läuft (Bedingung von RegisterWork). Azahar
 // leert die Liste beim Spielende nicht → die Anmeldung gilt für alle Spiele bis zum Programmende.
 void install(Core::System& system);
+
+// Die eine Live-Session für das laufende 3DS-Spiel (lebt bis Programmende; ihr Destruktor beendet den Worker sauber
+// und sichert den letzten Run-Stand).
+nuzlocke::Session& session();
 
 // Title-IDs von Omega Rubin / Alpha Saphir
 constexpr unsigned long long kTitleOR = 0x000400000011C400ULL;

@@ -12,8 +12,11 @@
 #include "core/hle/kernel/kernel.h"
 #include "core/hle/kernel/process.h"
 #include "core/hle/kernel/vm_manager.h"
+#include "nuzlocke/core/game_module.h"
+#include "nuzlocke/core/game_oras.h"
 #include "nuzlocke/core/log.h"
 #include "nuzlocke/core/ram3ds.h"
+#include "nuzlocke/core/session.h"
 
 namespace pokehub3ds {
 
@@ -24,6 +27,7 @@ namespace {
 std::atomic<bool> g_pending{false};
 std::mutex g_mutex;
 SnapshotDone g_done;
+uint64_t g_lastTitleId = 0;   // nur im Emu-Thread: erkennt Spielwechsel ohne jedes Mal moduleForCode zu suchen
 
 // Der Spielprozess: die zuletzt gestartete Anwendung (Title-ID 00040000…). Mit HLE-Systemmodulen gibt es ohnehin
 // nur einen Prozess; zur Sicherheit sonst der gerade laufende.
@@ -67,8 +71,61 @@ std::shared_ptr<nuzlocke::ram3ds::Dump> copyGameMemory(Core::System& system, std
     return dump;
 }
 
+// Live-Auslesen für den Kern: Spiel an der Title-ID erkennen und den zusammenhängenden Heap ab 0x08000000
+// (bei ORAS 14 MB) als Kopier-Callback an die Session geben. Die Session ruft die Kopie nur alle 15 Frames auf,
+// wenn der Worker frei ist – sonst kostet es nur den kurzen Blick auf die Heap-VMAs (< 1 µs).
+// Direkt aus backing_memory statt Memory::ReadBlock, damit der Renderer nicht angefasst wird.
+void feedSession(Core::System& system)
+{
+    const auto process = findGame(system);
+    const uint64_t titleId = (process && process->codeset) ? process->codeset->program_id : 0;
+    if (titleId != g_lastTitleId)
+    {
+        g_lastTitleId = titleId;
+        const nuzlocke::GameModule* mod =
+            titleId ? nuzlocke::moduleForCode(nuzlocke::oras::titleCode(titleId)) : nullptr;
+        session().setGame(mod);
+    }
+
+    size_t heapSize = 0;
+    if (process)
+    {
+        const auto& vmas = process->vm_manager.vma_map;
+        uint32_t next = nuzlocke::ram3ds::HEAP_BASE;
+        for (auto it = vmas.lower_bound(nuzlocke::ram3ds::HEAP_BASE); it != vmas.end(); ++it)
+        {
+            const auto& vma = it->second;
+            if (vma.type != Kernel::VMAType::BackingMemory || vma.size == 0 || !vma.backing_memory)
+                break;
+            if (vma.base != next)
+                break;
+            heapSize += vma.size;
+            next = vma.base + vma.size;
+        }
+    }
+
+    session().onFrameCopy(heapSize, [&process, heapSize](uint8_t* dst) {
+        const auto& vmas = process->vm_manager.vma_map;
+        uint32_t next = nuzlocke::ram3ds::HEAP_BASE;
+        size_t copied = 0;
+        for (auto it = vmas.lower_bound(nuzlocke::ram3ds::HEAP_BASE); it != vmas.end() && copied < heapSize; ++it)
+        {
+            const auto& vma = it->second;
+            if (vma.type != Kernel::VMAType::BackingMemory || vma.size == 0 || !vma.backing_memory)
+                break;
+            if (vma.base != next)
+                break;
+            std::memcpy(dst + copied, vma.backing_memory.GetPtr(), vma.size);
+            copied += vma.size;
+            next = vma.base + vma.size;
+        }
+    });
+}
+
 void onFrameEnd(Core::System& system)
 {
+    feedSession(system);
+
     if (!g_pending.load(std::memory_order_acquire))
         return;
     SnapshotDone done;
@@ -96,6 +153,12 @@ void onFrameEnd(Core::System& system)
 }
 
 } // namespace
+
+nuzlocke::Session& session()
+{
+    static nuzlocke::Session s;
+    return s;
+}
 
 void install(Core::System& system)
 {

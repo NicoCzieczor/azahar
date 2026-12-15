@@ -13,9 +13,11 @@ add_library(pokehub3ds STATIC
 target_link_libraries(pokehub3ds PUBLIC citra_core nuzlocke_core PRIVATE Boost::boost)
 
 if (ENABLE_QT)
+    qt_add_resources(POKEHUB3DS_RESOURCES pokehub3ds.qrc)
     add_library(pokehub3ds_qt STATIC
         pokehub3ds_qt.cpp
         pokehub3ds_qt.h
+        ${POKEHUB3DS_RESOURCES}
     )
     target_link_libraries(pokehub3ds_qt PUBLIC pokehub3ds Qt6::Widgets)
 endif()

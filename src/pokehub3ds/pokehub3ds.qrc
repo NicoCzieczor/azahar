@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/pokehub/data">
+        <file alias="oras-original.json">../nuzlocke/data/oras-original.json</file>
+    </qresource>
+</RCC>

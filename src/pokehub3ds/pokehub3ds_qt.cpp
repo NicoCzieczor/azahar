@@ -2,7 +2,9 @@
 
 #include "pokehub3ds/pokehub3ds_qt.h"
 
+#include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 
@@ -10,29 +12,264 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
+#include <QFontDatabase>
 #include <QInputDialog>
+#include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QMetaObject>
+#include <QPlainTextEdit>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QStatusBar>
+#include <QStringList>
 #include <QTimer>
 #include <QUrl>
+#include <QVBoxLayout>
 
+#include "common/file_util.h"
 #include "core/core.h"
+#include "nuzlocke/core/game_data.h"
+#include "nuzlocke/core/game_module.h"
 #include "nuzlocke/core/log.h"
 #include "nuzlocke/core/ram3ds.h"
+#include "nuzlocke/core/save_block.h"
+#include "nuzlocke/core/session.h"
 #include "pokehub3ds/pokehub3ds.h"
+
+// Statische Bibliothek → Qt-Ressource explizit anmelden, sonst lässt der Linker sie weg (muss im globalen Namespace stehen)
+static void initPokehub3dsResources()
+{
+    Q_INIT_RESOURCE(pokehub3ds);
+}
 
 namespace pokehub3ds {
 
 namespace {
 
 const QString kAppName = QStringLiteral("PokéHub 3DS");
+
+std::shared_ptr<const nuzlocke::GameData> originalData(const std::string& name)
+{
+    static std::mutex mutex;
+    static std::map<std::string, std::shared_ptr<const nuzlocke::GameData>> loaded;
+    std::lock_guard lock(mutex);
+    if (auto it = loaded.find(name); it != loaded.end())
+        return it->second;
+    std::shared_ptr<const nuzlocke::GameData>& data = loaded[name];
+
+    QElapsedTimer timer;
+    timer.start();
+
+    QFile file(QStringLiteral(":/pokehub/data/") + QString::fromStdString(name));
+    if (!file.open(QIODevice::ReadOnly))
+    {
+        nuzlocke::Log::write("Spieldaten fehlen in der Programmdatei (" + name + ")");
+        return nullptr;
+    }
+    const QByteArray bytes = file.readAll();
+
+    std::string error;
+    data = nuzlocke::GameData::fromJson(bytes.toStdString(), &error);
+    if (!data)
+    {
+        nuzlocke::Log::write("Spieldaten konnten nicht gelesen werden (" + name + "): " + error);
+        return nullptr;
+    }
+
+    nuzlocke::Log::write("Spieldaten geladen (" + name + "): " + std::to_string(data->speciesCount()) + " Pokémon, " +
+                         std::to_string(data->moveCount()) + " Attacken, " + std::to_string(data->types.size()) +
+                         " Typen (" + std::to_string(timer.elapsed()) + " ms)");
+    return data;
+}
+
+QString qs(const std::string& s)
+{
+    return QString::fromStdString(s);
+}
+
+QString hex32(uint32_t v)
+{
+    return QStringLiteral("0x") + QString::number(v, 16).toUpper().rightJustified(8, QLatin1Char('0'));
+}
+
+QString playTimeText(const nuzlocke::PlayTime& t)
+{
+    return QStringLiteral("%1:%2:%3")
+        .arg(t.hours)
+        .arg(t.minutes, 2, 10, QLatin1Char('0'))
+        .arg(t.seconds, 2, 10, QLatin1Char('0'));
+}
+
+QString statusText(uint32_t s)
+{
+    if (s & 0x7)
+        return QStringLiteral("SLF");
+    if (s & 0x88)
+        return QStringLiteral("GIF");
+    if (s & 0x10)
+        return QStringLiteral("BRT");
+    if (s & 0x20)
+        return QStringLiteral("GFR");
+    if (s & 0x40)
+        return QStringLiteral("PAR");
+    return QString();
+}
+
+QString speciesName(const nuzlocke::GameData* d, int species)
+{
+    return d && species > 0 && species <= d->speciesCount() ? qs(d->species[species].de)
+                                                            : QStringLiteral("#") + QString::number(species);
+}
+
+// Kleines Entwickler-Fenster wie in PokéHub Emu (DS): zeigt Live-Team mit KP, Box-Zahl und Scan-Zeit
+class LiveDialog final : public QDialog
+{
+public:
+    LiveDialog(QWidget* parent, nuzlocke::Session* s) : QDialog(parent), sess(s)
+    {
+        setWindowTitle(kAppName + QStringLiteral(" – Live-Spielstand"));
+        resize(640, 440);
+
+        text = new QPlainTextEdit(this);
+        text->setReadOnly(true);
+        text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        footer = new QLabel(this);
+        footer->setWordWrap(true);
+
+        auto* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(6, 6, 6, 6);
+        layout->addWidget(text);
+        layout->addWidget(footer);
+
+        auto* timer = new QTimer(this);
+        QObject::connect(timer, &QTimer::timeout, this, [this] { poll(); });
+        timer->start(250);
+        poll();
+    }
+
+private:
+    void poll()
+    {
+        if (sess->liveRevision() != shownRevision)
+            render();
+        const nuzlocke::Session::Live live = sess->live();
+        const uint64_t now = sess->frameCount();
+        QString f = QStringLiteral("Frame %1 · %2 Lesevorgänge · zuletzt %3 ms · %4 Kopie(n)")
+                        .arg(now)
+                        .arg(live.status.reads)
+                        .arg(live.status.scanMs, 0, 'f', 1)
+                        .arg(live.status.candidates);
+        if (live.save && now >= live.save->frame)
+            f += QStringLiteral(" · Stand von vor %1 s").arg((now - live.save->frame) / 60.0, 0, 'f', 1);
+        footer->setText(f);
+    }
+
+    void render()
+    {
+        shownRevision = sess->liveRevision();
+        const nuzlocke::Session::Live live = sess->live();
+        QStringList out;
+
+        switch (live.status.state)
+        {
+        case nuzlocke::LiveState::Searching:
+            out << QStringLiteral("Suche den Spielstand im RAM …")
+                << QStringLiteral("(Omega Rubin / Alpha Saphir muss laufen und ein Spielstand geladen sein.)");
+            break;
+        case nuzlocke::LiveState::Live:
+            out << QStringLiteral("LIVE – Spielstand bei ") + hex32(live.status.address) +
+                       (live.status.ticking ? QStringLiteral(" (Spielzeit läuft)")
+                                            : QStringLiteral(" (Titelbild / Spielzeit steht)"));
+            break;
+        case nuzlocke::LiveState::Lost:
+            out << QStringLiteral("VERLOREN – kein Spielstand mehr im RAM (Reset?). Letzter Stand:");
+            break;
+        }
+        if (!live.save)
+        {
+            text->setPlainText(out.join(QLatin1Char('\n')));
+            return;
+        }
+
+        const std::shared_ptr<const nuzlocke::GameData> d =
+            live.save->game ? originalData(live.save->game->dataFile()) : nullptr;
+        if (!d)
+        {
+            out << QStringLiteral("Spieldaten fehlen – siehe Log.");
+            text->setPlainText(out.join(QLatin1Char('\n')));
+            return;
+        }
+        const nuzlocke::SaveContents s = nuzlocke::readLive(*d, *live.save);
+        const nuzlocke::TrainerInfo& t = s.trainer;
+        out << QString();
+        out << QStringLiteral("Trainer: %1 · ID %2 · %3 Orden · Spielzeit %4 · Zone %5")
+                   .arg(qs(t.name))
+                   .arg(t.tid, 5, 10, QLatin1Char('0'))
+                   .arg(t.badgeCount)
+                   .arg(playTimeText(t.playTime))
+                   .arg(s.map);
+        out << QString();
+        out << QStringLiteral("Team (%1):").arg(s.party.size());
+        for (size_t i = 0; i < s.party.size(); i++)
+        {
+            const nuzlocke::Pokemon& m = s.party[i];
+            QString line = QStringLiteral("  %1  %2 %3")
+                               .arg(i + 1)
+                               .arg(qs(m.nickname), -12)
+                               .arg(speciesName(d.get(), m.species), -13);
+            if (m.egg)
+                line += QStringLiteral("Ei");
+            else
+            {
+                line += QStringLiteral("Lv %1  KP %2/%3").arg(m.level, 3).arg(m.hp, 3).arg(m.stats[0], 3);
+                const QString st = m.hp == 0 ? QStringLiteral("K.O.") : statusText(m.status);
+                if (!st.isEmpty())
+                    line += QStringLiteral("  ") + st;
+            }
+            if (i < live.save->partyFromBattle.size() && live.save->partyFromBattle[i])
+                line += QStringLiteral("  (Kampf)");
+            out << line;
+        }
+
+        int boxed = 0;
+        for (const nuzlocke::BoxInfo& b : s.boxes)
+            for (const auto& m : b.mons)
+                boxed += m.has_value();
+        const QString current =
+            s.currentBox >= 0 && s.currentBox < int(s.boxes.size()) ? qs(s.boxes[s.currentBox].name) : QStringLiteral("?");
+        out << QString();
+        out << QStringLiteral("Boxen: %1 Pokémon · aktuelle Box: %2").arg(boxed).arg(current);
+        if (!s.badSlots.empty())
+            out << QStringLiteral("Kaputte Plätze: %1").arg(s.badSlots.size());
+
+        text->setPlainText(out.join(QLatin1Char('\n')));
+    }
+
+    nuzlocke::Session* sess = nullptr;
+    uint64_t shownRevision = UINT64_MAX;
+    QPlainTextEdit* text = nullptr;
+    QLabel* footer = nullptr;
+};
+
+void showLive(QMainWindow* window)
+{
+    static QPointer<LiveDialog> dialog;
+    if (!dialog)
+    {
+        dialog = new LiveDialog(window, &session());
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    dialog->show();
+    dialog->raise();
+    dialog->activateWindow();
+}
 
 QString logPath()
 {
@@ -146,9 +383,23 @@ void startDump(QMainWindow* window, Core::System& system)
 
 void installQt(QMainWindow* window, Core::System& system)
 {
+    initPokehub3dsResources();
+
     // Log zusätzlich nach pokehub.log neben der .exe (einmal pro Programmstart, wird dabei geleert)
     nuzlocke::Log::setFile(QDir::toNativeSeparators(logPath()).toLocal8Bit().toStdString());
     nuzlocke::Log::write("PokéHub 3DS gestartet");
+
+    // Run-Dateien im Azahar-Benutzerordner → im portablen Test-Build automatisch in testspiel/oras/user/pokehub/runs,
+    // komplett getrennt vom DS-Programm und von Nicos echtem Spielstand
+    const QString runsDir = QDir(QString::fromStdString(FileUtil::GetUserPath(FileUtil::UserPath::UserDir)))
+                                .filePath(QStringLiteral("pokehub/runs"));
+    QDir().mkpath(runsDir);
+    nuzlocke::Log::write("Run-Dateien: " + QDir::toNativeSeparators(runsDir).toStdString());
+    session().setRunDir(runsDir.toStdString());
+    session().setDataProvider(
+        [](const nuzlocke::GameModule& game) { return originalData(game.dataFile()); });
+    // Worker vor den statischen Destruktoren sauber stoppen und Run-Stand sichern
+    QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, [] { session().stop(); });
 
     install(system);
 
@@ -159,6 +410,12 @@ void installQt(QMainWindow* window, Core::System& system)
     bar->insertMenu(existing.isEmpty() ? nullptr : existing.last(), menu);
 
     QMenu* dev = menu->addMenu(QStringLiteral("Entwickler"));
+    QObject::connect(dev->addAction(QStringLiteral("Live-Spielstand…")), &QAction::triggered, window,
+                     [window] { showLive(window); });
+    QAction* recAct = dev->addAction(QStringLiteral("Mitschnitt (Kampf-Diagnose)"));
+    recAct->setCheckable(true);
+    QObject::connect(recAct, &QAction::toggled, window, [](bool on) { session().setRecording(on); });
+    dev->addSeparator();
     QObject::connect(dev->addAction(QStringLiteral("RAM-Dump speichern…")), &QAction::triggered, window,
                      [window, &system] { startDump(window, system); });
     QObject::connect(dev->addAction(QStringLiteral("Dump-Ordner öffnen")), &QAction::triggered, window,
