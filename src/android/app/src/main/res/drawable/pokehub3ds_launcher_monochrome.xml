@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PokéHub 3DS: Einfarbige Fassung des App-Symbols (Android 13+ Designfarben) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M34,27 H68 Q71,27 71,30 V31 H74 Q76,31 76,33 V38 Q76,40 74,40 H71 V78 Q71,81 68,81 H34 Q31,81 31,78 V30 Q31,27 34,27 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M39,31 V35 M44,31 V35 M49,31 V35 M54,31 V35 M59,31 V35 M64,31 V35"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M38,40 H64 Q66.5,40 66.5,42.5 V73.5 Q66.5,76 64,76 H38 Q35.5,76 35.5,73.5 V42.5 Q35.5,40 38,40 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M40.5,58 A10.5,10.5 0 1,1 61.5,58 A10.5,10.5 0 1,1 40.5,58 Z M40.5,58 H47 M55,58 H61.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M48.5,58 A2.5,2.5 0 1,1 53.5,58 A2.5,2.5 0 1,1 48.5,58 Z"
+        android:fillColor="#FFFFFF" />
+</vector>

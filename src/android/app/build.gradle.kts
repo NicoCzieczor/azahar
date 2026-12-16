@@ -21,8 +21,10 @@ plugins {
  * This lets us upload a new build at most every 10 seconds for the
  * next 680 years.
  */
+// PokéHub 3DS: feste App-Version für GitHub-Releases & In-App-Update (CI liest diese Zeile)
+val pokehubVersion = "0.1.0"
 val autoVersion = (((System.currentTimeMillis() / 1000) - 1451606400) / 10).toInt()
-val abiFilter = listOf("arm64-v8a", "x86_64")
+val abiFilter = if (project.hasProperty("pokehubArm64Only")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64")
 
 val downloadedJniLibsPath = "${layout.buildDirectory.get().asFile.path}/downloadedJniLibs"
 
@@ -71,7 +73,7 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = autoVersion
-        versionName = getGitVersion()
+        versionName = "$pokehubVersion (${getGitHash()})" // PokéHub: saubere Semver + Commit-Hash
 
         ndk {
             //noinspection ChromeOsAbiSupport
@@ -179,7 +181,7 @@ android {
         register("vanilla") {
             isDefault = true
             dimension = "version"
-            versionNameSuffix = "-vanilla"
+            // PokéHub: kein "-vanilla"-Suffix, damit versionName sauber "0.1.0 (hash)" bleibt
         }
         register("googlePlay") {
             dimension = "version"

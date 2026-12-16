@@ -56,6 +56,7 @@ import org.citra.citra_emu.fragments.GrantMissingFilesystemPermissionFragment
 import org.citra.citra_emu.fragments.GrantMissingLanPermissionFragment
 import org.citra.citra_emu.fragments.SelectUserDirectoryDialogFragment
 import org.citra.citra_emu.fragments.UpdateUserDirectoryDialogFragment
+import org.citra.citra_emu.pokehub.PokeHubUpdater // PokéHub
 import org.citra.citra_emu.utils.BuildUtil
 import org.citra.citra_emu.utils.CiaInstallWorker
 import org.citra.citra_emu.utils.CitraDirectoryHelper
@@ -203,6 +204,8 @@ class MainActivity :
         }
 
         setInsets()
+        // PokéHub: Einmal pro Start im Hintergrund auf neues GitHub-Release prüfen
+        PokeHubUpdater.checkOnStartup(this)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
