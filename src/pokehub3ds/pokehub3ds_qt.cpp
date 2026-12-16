@@ -27,6 +27,7 @@
 #include <QMetaObject>
 #include <QPlainTextEdit>
 #include <QPointer>
+#include <QQuickWindow>
 #include <QRegularExpression>
 #include <QStatusBar>
 #include <QStringList>
@@ -43,6 +44,7 @@
 #include "nuzlocke/core/ram3ds.h"
 #include "nuzlocke/core/save_block.h"
 #include "nuzlocke/core/session.h"
+#include "nuzlocke/desktop/PokeHubDuo.h"
 #include "nuzlocke/desktop/PokeHubHost.h"
 #include "nuzlocke/desktop/PokeHubPanel.h"
 #include "pokehub3ds/pokehub3ds.h"
@@ -302,13 +304,14 @@ public:
     {
         return pokehub3ds::originalData(file, variant).get();
     }
-    // Phase 6: Team & Boxen, Verlauf und Begegnungen – Duo (7), Run (9), Nachschlagen/Rechner (10)
+    pokehub::DuoOps* duo() const override { return PokeHubDuo::instance(); }
+    // Phase 7: Team & Boxen, Verlauf, Begegnungen und Duo – Run (9), Nachschlagen/Rechner (10)
     // bleiben bis dahin auf der Startseite ausgeblendet (Nico 15.12.2026)
     QVariantMap features() const override
     {
         return {
             {QStringLiteral("team"), true},     {QStringLiteral("history"), true}, {QStringLiteral("run"), false},
-            {QStringLiteral("routes"), true},   {QStringLiteral("duo"), false},    {QStringLiteral("pokedex"), false},
+            {QStringLiteral("routes"), true},   {QStringLiteral("duo"), true},     {QStringLiteral("pokedex"), false},
             {QStringLiteral("types"), false},   {QStringLiteral("catch"), false},  {QStringLiteral("damage"), false},
         };
     }
@@ -455,8 +458,16 @@ void installQt(QMainWindow* window, Core::System& system)
     auto* menu = new QMenu(QStringLiteral("PokéHub"), bar);
     bar->insertMenu(existing.isEmpty() ? nullptr : existing.last(), menu);
 
+    // PokéHub-Fenster ebenfalls per OpenGL rendern: mit Qt-Standard (Direct3D 11) neben Azahar-OpenGL im selben
+    // Prozess blockiert D3D11 auf NVIDIA bis >400 ms pro Frame (7–14 FPS); mit OpenGL läuft es ohne Ruckler (144 Hz).
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+
     // Das gemeinsame PokéHub-Fenster (QML, rechts neben dem Spiel) lädt kurz nach dem Start im Hintergrund vor
     auto* host = new AzaharHost(window, system);
+    // Duo (Soul Link mit dem Partner) läuft ab Programmstart im Hintergrund – eigener Speicher im Azahar-Ordner
+    const QString duoStore = QDir(QString::fromStdString(FileUtil::GetUserPath(FileUtil::UserPath::UserDir)))
+                                 .filePath(QStringLiteral("pokehub/duo.json"));
+    PokeHubDuo::start(host, duoStore, host);
     auto* panel = new PokeHubPanel(window, host);
     QTimer::singleShot(1500, panel, &PokeHubPanel::preload);
 

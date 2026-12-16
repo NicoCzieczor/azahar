@@ -702,7 +702,14 @@ void ShaderProgramManager::LoadDiskCache(const std::atomic_bool& stop_loading,
         }
     };
 
+    // PokéHub: Unter Windows/NVIDIA OpenGL ruft CreateSharedContext() für alle Worker-Threads gleichzeitig
+    // wglMakeCurrent() auf demselben child_widget->windowHandle() auf → zerstört den OpenGL-Kontext (schwarzes Bild
+    // bei jedem Start nach neuen Shadern). Einzeln auf dem laufenden Kontext dauert < 0,3 s und bleibt stabil.
+#ifdef _WIN32
+    if (false) {
+#else
     if (!strict_context_required) {
+#endif
         const std::size_t num_workers{std::max(1U, std::thread::hardware_concurrency())};
         const std::size_t bucket_size{load_raws_size / num_workers};
         std::vector<std::unique_ptr<Frontend::GraphicsContext>> contexts(num_workers);

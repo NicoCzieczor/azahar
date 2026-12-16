@@ -13,7 +13,7 @@ add_library(pokehub3ds STATIC
 target_link_libraries(pokehub3ds PUBLIC citra_core nuzlocke_core PRIVATE Boost::boost)
 
 if (ENABLE_QT)
-    find_package(Qt6 REQUIRED COMPONENTS Qml Quick Network)
+    find_package(Qt6 REQUIRED COMPONENTS Qml Quick Network WebSockets)
     qt_add_resources(POKEHUB3DS_RESOURCES pokehub3ds.qrc)
     qt_add_resources(POKEHUB3DS_UI_RESOURCES ../nuzlocke/desktop/pokehub_ui.qrc)
     add_library(pokehub3ds_qt STATIC
@@ -24,6 +24,8 @@ if (ENABLE_QT)
         ../nuzlocke/desktop/PokeHubPanel.cpp
         ../nuzlocke/desktop/PokeHubBridge.h
         ../nuzlocke/desktop/PokeHubBridge.cpp
+        ../nuzlocke/desktop/PokeHubDuo.h
+        ../nuzlocke/desktop/PokeHubDuo.cpp
         ../nuzlocke/desktop/PokeHubJson.h
         ../nuzlocke/desktop/PokeHubJson.cpp
         ../nuzlocke/desktop/PokeHubNet.h
@@ -32,5 +34,5 @@ if (ENABLE_QT)
         ${POKEHUB3DS_UI_RESOURCES}
     )
     set_target_properties(pokehub3ds_qt PROPERTIES AUTOMOC ON)
-    target_link_libraries(pokehub3ds_qt PUBLIC pokehub3ds Qt6::Widgets PRIVATE Qt6::Qml Qt6::Quick Qt6::Network)
+    target_link_libraries(pokehub3ds_qt PUBLIC pokehub3ds Qt6::Widgets PRIVATE Qt6::Qml Qt6::Quick Qt6::Network Qt6::WebSockets)
 endif()

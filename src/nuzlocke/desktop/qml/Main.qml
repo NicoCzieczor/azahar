@@ -90,7 +90,7 @@ ApplicationWindow {
                                     team: teamPage, history: historyPage, run: runPage, duo: duoPage, routes: routesPage })
     // Häufig geöffnete Seiten (Team, Verlauf …) einmal anlegen und wiederverwenden, statt bei jedem Klick neu zu bauen
     property var cachedPages: ({})
-    readonly property var cacheKeys: ["team", "history", "routes"]
+    readonly property var cacheKeys: ["team", "history", "routes", "duo"]
     Component { id: routesPage; RoutesPage { } }
     Component { id: duoPage; DuoPage { } }
     Component { id: runPage; RunPage { } }
