@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- PokéHub: Schnellzugang zum Vollbild-Overlay (Spiel läuft weiter) -->
+    <item
+        android:id="@+id/menu_pokehub"
+        android:icon="@drawable/button_pokehub"
+        android:title="@string/button_pokehub" />
+
     <item
         android:id="@+id/menu_emulation_pause"
         android:icon="@drawable/ic_pause"

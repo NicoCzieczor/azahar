@@ -1101,6 +1101,7 @@ object NativeLibrary {
         // TODO: replace these with Hotkey buttons - they aren't native!
         const val BUTTON_SWAP = 800
         const val BUTTON_TURBO = 801
+        const val BUTTON_POKEHUB = 802 // PokéHub: Bildschirmknopf zum Öffnen des Overlays
     }
 
     /**

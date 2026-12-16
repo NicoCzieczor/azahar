@@ -176,6 +176,7 @@
     <string name="button_swap">Swap Screens</string>
     <string name="button_turbo">Turbo</string>
     <string name="button_combo">Combo Button</string>
+    <string name="button_pokehub" translatable="false">PokéHub</string>
     <string name="button_x" translatable="false">X</string>
     <string name="button_y" translatable="false">Y</string>
     <string name="button_l" translatable="false">L</string>

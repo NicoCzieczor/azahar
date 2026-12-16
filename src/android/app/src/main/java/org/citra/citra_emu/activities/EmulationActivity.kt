@@ -412,6 +412,20 @@ class EmulationActivity : AppCompatActivity() {
             return super.dispatchKeyEvent(event)
         }
 
+        // PokéHub: offenes Textfeld bekommt Tastatur-Tasten; Zurück schließt erst PokéHub/Schublade.
+        // Controller-Tasten gehen weiter ans Spiel (CLAUDE.md 4.1).
+        if (emulationFragment.isPokeHubOpen()) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    onBackPressedDispatcher.onBackPressed()
+                }
+                return true
+            }
+            if (emulationFragment.isPokeHubTextInputFocused()) {
+                return super.dispatchKeyEvent(event)
+            }
+        }
+
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
                 // On some devices, the back gesture / button press is not intercepted by androidx

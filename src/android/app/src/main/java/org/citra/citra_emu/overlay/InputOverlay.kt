@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.preference.PreferenceManager
 import java.lang.NullPointerException
+import kotlin.math.max // PokéHub
 import kotlin.math.min
 import org.citra.citra_emu.CitraApplication
 import org.citra.citra_emu.NativeLibrary
@@ -51,6 +52,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
     private val overlayDpads: MutableSet<InputOverlayDrawableDpad> = HashSet()
     private val overlayJoysticks: MutableSet<InputOverlayDrawableJoystick> = HashSet()
     private var isInEditMode = false
+    // PokéHub: Callback für den Pokéball-Bildschirmknopf
+    var onPokeHubPressed: (() -> Unit)? = null
     private var buttonBeingConfigured: InputOverlayDrawableButton? = null
     private var dpadBeingConfigured: InputOverlayDrawableDpad? = null
     private var joystickBeingConfigured: InputOverlayDrawableJoystick? = null
@@ -219,6 +222,12 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                         TurboHelper.toggleTurbo(true)
                     } else if (button.id == Hotkey.COMBO_BUTTON.button) {
                         ComboHelper.comboActivate(button.status)
+                    } else if (button.id == NativeLibrary.ButtonType.BUTTON_POKEHUB) { // PokéHub
+                        if (button.status == NativeLibrary.ButtonState.PRESSED) {
+                            onPokeHubPressed?.invoke()
+                        }
+                        shouldUpdateView = true
+                        continue
                     }
 
                     NativeLibrary.onGamePadEvent(
@@ -640,6 +649,39 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                 )
             )
         }
+
+        // PokéHub: Pokéball-Taste zum Öffnen des Overlays (standardmäßig an, frei verschiebbar)
+        if (preferences.getBoolean("buttonToggle17", true)) {
+            ensurePokeHubButtonDefaults(orientation)
+            overlayButtons.add(
+                initializeOverlayButton(
+                    context,
+                    R.drawable.button_pokehub,
+                    R.drawable.button_pokehub,
+                    NativeLibrary.ButtonType.BUTTON_POKEHUB,
+                    orientation
+                )
+            )
+        }
+    }
+
+    // PokéHub: Standardposition nachtragen, falls das Overlay schon vor PokéHub initialisiert wurde
+    private fun ensurePokeHubButtonDefaults(orientation: String) {
+        val xKey = "${NativeLibrary.ButtonType.BUTTON_POKEHUB}$orientation-X"
+        val yKey = "${NativeLibrary.ButtonType.BUTTON_POKEHUB}$orientation-Y"
+        if (preferences.contains(xKey) && preferences.contains(yKey)) {
+            return
+        }
+        val portrait = orientation == "-Portrait"
+        val dm = resources.displayMetrics
+        val maxX = if (portrait) min(dm.widthPixels, dm.heightPixels).toFloat() else max(dm.widthPixels, dm.heightPixels).toFloat()
+        val maxY = if (portrait) max(dm.widthPixels, dm.heightPixels).toFloat() else min(dm.widthPixels, dm.heightPixels).toFloat()
+        val rx = if (portrait) R.integer.N3DS_BUTTON_POKEHUB_PORTRAIT_X else R.integer.N3DS_BUTTON_POKEHUB_X
+        val ry = if (portrait) R.integer.N3DS_BUTTON_POKEHUB_PORTRAIT_Y else R.integer.N3DS_BUTTON_POKEHUB_Y
+        preferences.edit()
+            .putFloat(xKey, resources.getInteger(rx).toFloat() / 1000 * maxX)
+            .putFloat(yKey, resources.getInteger(ry).toFloat() / 1000 * maxY)
+            .apply()
     }
 
     fun refreshControls() {
@@ -885,6 +927,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                 Hotkey.COMBO_BUTTON.button.toString() + "-Y",
                 resources.getInteger(R.integer.N3DS_BUTTON_COMBO_Y).toFloat() / 1000 * maxY
             )
+            .putFloat( // PokéHub
+                NativeLibrary.ButtonType.BUTTON_POKEHUB.toString() + "-X",
+                resources.getInteger(R.integer.N3DS_BUTTON_POKEHUB_X).toFloat() / 1000 * maxX
+            )
+            .putFloat(
+                NativeLibrary.ButtonType.BUTTON_POKEHUB.toString() + "-Y",
+                resources.getInteger(R.integer.N3DS_BUTTON_POKEHUB_Y).toFloat() / 1000 * maxY
+            )
             .apply()
     }
 
@@ -1067,6 +1117,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             .putFloat(
                 Hotkey.COMBO_BUTTON.button.toString() + portrait + "-Y",
                 resources.getInteger(R.integer.N3DS_BUTTON_COMBO_PORTRAIT_Y).toFloat() / 1000 * maxY
+            )
+            .putFloat( // PokéHub
+                NativeLibrary.ButtonType.BUTTON_POKEHUB.toString() + portrait + "-X",
+                resources.getInteger(R.integer.N3DS_BUTTON_POKEHUB_PORTRAIT_X).toFloat() / 1000 * maxX
+            )
+            .putFloat(
+                NativeLibrary.ButtonType.BUTTON_POKEHUB.toString() + portrait + "-Y",
+                resources.getInteger(R.integer.N3DS_BUTTON_POKEHUB_PORTRAIT_Y).toFloat() / 1000 * maxY
             )
             .apply()
     }

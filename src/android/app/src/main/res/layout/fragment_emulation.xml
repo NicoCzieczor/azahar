@@ -130,6 +130,12 @@
             android:textSize="12sp"
             tools:ignore="RtlHardcoded" />
 
+        <!-- PokéHub: Vollbild-Compose-Overlay über dem Spiel (Spiel pausiert nie) -->
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/pokehub_overlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <com.google.android.material.navigation.NavigationView

@@ -33,6 +33,7 @@ import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.ui.platform.ViewCompositionStrategy // PokéHub
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
@@ -72,6 +73,8 @@ import org.citra.citra_emu.features.settings.model.IntSetting
 import org.citra.citra_emu.features.settings.ui.SettingsActivity
 import org.citra.citra_emu.features.settings.utils.SettingsFile
 import org.citra.citra_emu.model.Game
+import org.citra.citra_emu.pokehub.ui.PokeHubController // PokéHub
+import org.citra.citra_emu.pokehub.ui.PokeHubOverlay // PokéHub
 import org.citra.citra_emu.utils.DirectoryInitialization
 import org.citra.citra_emu.utils.DirectoryInitialization.DirectoryInitializationState
 import org.citra.citra_emu.utils.EmulationLifecycleUtil
@@ -111,6 +114,9 @@ class EmulationFragment :
 
     // Only used if a game is passed through intent on google play variant
     private var gameFd: Int? = null
+
+    // PokéHub: Zustand des Vollbild-Overlays (überlebt Rotation dank retainInstance)
+    val pokeHubController = PokeHubController()
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -204,6 +210,16 @@ class EmulationFragment :
             binding.surfaceInputOverlay.setIsInEditMode(false)
         }
 
+        // PokéHub: Vollbild-Overlay über dem Spiel + Pokéball-Button im Touch-Overlay
+        binding.surfaceInputOverlay.onPokeHubPressed = {
+            pokeHubController.onButtonPressed()
+            pokeHubController.onButtonReleased()
+        }
+        binding.pokehubOverlay.apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent { PokeHubOverlay(pokeHubController) }
+        }
+
         // Show/hide the "Stats" overlay
         updateShowPerformanceOverlay()
 
@@ -281,6 +297,14 @@ class EmulationFragment :
 
         binding.inGameMenu.setNavigationItemSelectedListener {
             when (it.itemId) {
+                R.id.menu_pokehub -> { // PokéHub: Overlay öffnen, Spiel läuft weiter
+                    binding.drawerLayout.close()
+                    if (!pokeHubController.isOpen) {
+                        pokeHubController.onButtonPressed()
+                    }
+                    true
+                }
+
                 R.id.menu_emulation_pause -> {
                     if (emulationState.isPaused) {
                         emulationState.unpause()
@@ -429,6 +453,10 @@ class EmulationFragment :
             viewLifecycleOwner,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
+                    if (pokeHubController.isOpen) { // PokéHub: Zurück schließt erst PokéHub
+                        pokeHubController.back()
+                        return
+                    }
                     if (!emulationViewModel.emulationStarted.value) {
                         return
                     }
@@ -512,6 +540,10 @@ class EmulationFragment :
     }
 
     fun isDrawerOpen(): Boolean = binding.drawerLayout.isOpen
+
+    // PokéHub: Statusabfragen für EmulationActivity.dispatchKeyEvent
+    fun isPokeHubOpen(): Boolean = pokeHubController.isOpen
+    fun isPokeHubTextInputFocused(): Boolean = pokeHubController.textInputFocused
 
     private fun togglePause() {
         if (emulationState.isPaused) {
@@ -1256,7 +1288,7 @@ class EmulationFragment :
 
     private fun showToggleControlsDialog() {
         val editor = preferences.edit()
-        val enabledButtons = BooleanArray(17)
+        val enabledButtons = BooleanArray(18) // PokéHub: +1 für Pokéball-Taste (Index 17)
         enabledButtons.forEachIndexed { i: Int, _: Boolean ->
             // Buttons that are disabled by default
             var defaultValue = true
@@ -1469,7 +1501,7 @@ class EmulationFragment :
 
         val editor = preferences.edit()
         // TODO: This code sucks balls. We need to do this differently. -OS
-        for (i in 0 until 17) {
+        for (i in 0 until 18) { // PokéHub: +1 für Pokéball-Taste (Index 17)
             var defaultValue = true
             when (i) {
                 6, 7, 12, 13, 14, 15, 16 -> defaultValue = false
