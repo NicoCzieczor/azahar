@@ -503,7 +503,10 @@ GMainWindow::GMainWindow(Core::System& system_)
     LOG_INFO(Frontend, "Host Swap: {:.2f} GiB", mem_info.total_swap_memory / f64{1_GiB});
     UpdateWindowTitle();
 
-    QIcon azahar_icon = QIcon(QString::fromStdString(":/icons/default/256x256/azahar.png"));
+    // PokéHub: eigenes App-Symbol übernehmen, statt das Azahar-Symbol drüberzusetzen
+    QIcon azahar_icon = QApplication::windowIcon().isNull()
+                            ? QIcon(QString::fromStdString(":/icons/default/256x256/azahar.png"))
+                            : QApplication::windowIcon();
     render_window->setWindowIcon(azahar_icon);
     secondary_window->setWindowIcon(azahar_icon);
 

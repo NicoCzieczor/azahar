@@ -8,12 +8,37 @@
 // remains consistent on all systems.
 // QT requires that the default application icon is named IDI_ICON1
 
-IDI_ICON1               ICON                    "../../dist/azahar.ico"
+// PokéHub: eigenes Symbol (erzeugt von scripts/gen-icon-3ds.mjs) + VERSIONINFO für Windows-Taskleiste
+IDI_ICON1               ICON                    "../pokehub3ds/icons/pokehub3ds.ico"
 
+1 VERSIONINFO
+FILEVERSION 0,1,2,0
+PRODUCTVERSION 0,1,2,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+{
+    BLOCK "StringFileInfo"
+    {
+        BLOCK "040904E4"
+        {
+            VALUE "CompanyName", "Pok\xE9Hub"
+            VALUE "FileDescription", "Pok\xE9Hub 3DS"
+            VALUE "FileVersion", "0.1.2"
+            VALUE "InternalName", "PokeHub3DS"
+            VALUE "OriginalFilename", "PokeHub3DS.exe"
+            VALUE "ProductName", "Pok\xE9Hub 3DS"
+            VALUE "ProductVersion", "0.1.2"
+        }
+    }
+    BLOCK "VarFileInfo"
+    {
+        VALUE "Translation", 0x0409, 1252
+    }
+}
 
 /////////////////////////////////////////////////////////////////////////////
 //
 // RT_MANIFEST
 //
 
-0                       RT_MANIFEST             "../../dist/azahar.manifest"
+1                       RT_MANIFEST             "../../dist/azahar.manifest"

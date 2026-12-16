@@ -9,6 +9,7 @@
 #include <thread>
 
 #include <QAction>
+#include <QApplication>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDesktopServices>
@@ -17,6 +18,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFontDatabase>
+#include <QIcon>
 #include <QInputDialog>
 #include <QKeySequence>
 #include <QLabel>
@@ -40,6 +42,7 @@
 #include "nuzlocke/core/game_data.h"
 #include "nuzlocke/core/game_module.h"
 #include "nuzlocke/core/game_oras.h"
+#include "nuzlocke/core/games.h"
 #include "nuzlocke/core/log.h"
 #include "nuzlocke/core/ram3ds.h"
 #include "nuzlocke/core/save_block.h"
@@ -206,8 +209,10 @@ private:
             return;
         }
 
+        const unsigned long long id = currentTitleId();
+        const std::string variant = id ? nuzlocke::identifyGame(nuzlocke::oras::titleCode(id)).key : std::string("omegaruby");
         const std::shared_ptr<const nuzlocke::GameData> d =
-            live.save->game ? originalData(live.save->game->dataFile()) : nullptr;
+            live.save->game ? originalData(live.save->game->dataFile(), variant) : nullptr;
         if (!d)
         {
             out << QStringLiteral("Spieldaten fehlen – siehe Log.");
@@ -298,19 +303,19 @@ public:
     nuzlocke::Session* session() const override { return &pokehub3ds::session(); }
     const nuzlocke::GameData* defaultData() const override
     {
-        return pokehub3ds::originalData(nuzlocke::orasModule().dataFile()).get();
+        return pokehub3ds::originalData(nuzlocke::orasModule().dataFile(), "omegaruby").get();
     }
     const nuzlocke::GameData* originalData(const std::string& file, const std::string& variant) const override
     {
         return pokehub3ds::originalData(file, variant).get();
     }
     pokehub::DuoOps* duo() const override { return PokeHubDuo::instance(); }
-    // Phase 7: Team & Boxen, Verlauf, Begegnungen und Duo – Run (9), Nachschlagen/Rechner (10)
+    // Phase 9: Team & Boxen, Run, Verlauf, Begegnungen und Duo – Nachschlagen/Rechner (10)
     // bleiben bis dahin auf der Startseite ausgeblendet (Nico 15.12.2026)
     QVariantMap features() const override
     {
         return {
-            {QStringLiteral("team"), true},     {QStringLiteral("history"), true}, {QStringLiteral("run"), false},
+            {QStringLiteral("team"), true},     {QStringLiteral("history"), true}, {QStringLiteral("run"), true},
             {QStringLiteral("routes"), true},   {QStringLiteral("duo"), true},     {QStringLiteral("pokedex"), false},
             {QStringLiteral("types"), false},   {QStringLiteral("catch"), false},  {QStringLiteral("damage"), false},
         };
@@ -434,6 +439,13 @@ void installQt(QMainWindow* window, Core::System& system)
 {
     initPokehub3dsResources();
 
+    // Eigenes 3DS-Spielkarten-Symbol für Hauptfenster, Spielbild und PokéHub-Fenster
+    QIcon appIcon;
+    for (int size : {16, 32, 48, 256})
+        appIcon.addFile(QStringLiteral(":/pokehub3ds/icons/app-%1.png").arg(size), QSize(size, size));
+    QApplication::setWindowIcon(appIcon);
+    window->setWindowIcon(appIcon);
+
     // Log zusätzlich nach pokehub.log neben der .exe (einmal pro Programmstart, wird dabei geleert)
     nuzlocke::Log::setFile(QDir::toNativeSeparators(logPath()).toLocal8Bit().toStdString());
     nuzlocke::Log::write("PokéHub 3DS gestartet");
@@ -445,8 +457,13 @@ void installQt(QMainWindow* window, Core::System& system)
     QDir().mkpath(runsDir);
     nuzlocke::Log::write("Run-Dateien: " + QDir::toNativeSeparators(runsDir).toStdString());
     session().setRunDir(runsDir.toStdString());
-    session().setDataProvider(
-        [](const nuzlocke::GameModule& game) { return originalData(game.dataFile()); });
+    session().setDataProvider([](const nuzlocke::GameModule& game) {
+        const unsigned long long id = currentTitleId();
+        std::string variant = id ? nuzlocke::identifyGame(nuzlocke::oras::titleCode(id)).key : std::string();
+        if (variant.empty() && game.key() == "oras")
+            variant = "omegaruby";
+        return originalData(game.dataFile(), variant);
+    });
     // Worker vor den statischen Destruktoren sauber stoppen und Run-Stand sichern
     QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, [] { session().stop(); });
 

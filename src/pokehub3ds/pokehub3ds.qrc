@@ -2,4 +2,10 @@
     <qresource prefix="/pokehub/data">
         <file alias="oras-original.json">../nuzlocke/data/oras-original.json</file>
     </qresource>
+    <qresource prefix="/pokehub3ds">
+        <file>icons/app-16.png</file>
+        <file>icons/app-32.png</file>
+        <file>icons/app-48.png</file>
+        <file>icons/app-256.png</file>
+    </qresource>
 </RCC>
