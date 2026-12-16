@@ -571,7 +571,7 @@ fun MonIcon(mon: JsonObject, scale: Int, modifier: Modifier = Modifier, grey: Bo
 }
 
 @Composable
-private fun GenderMark(gender: Int) {
+fun GenderMark(gender: Int) {
     if (gender == 2)
         return
     Text(

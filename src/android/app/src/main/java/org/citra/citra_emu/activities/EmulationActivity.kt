@@ -44,6 +44,7 @@ import org.citra.citra_emu.features.settings.utils.SettingsFile
 import org.citra.citra_emu.fragments.EmulationFragment
 import org.citra.citra_emu.fragments.MessageDialogFragment
 import org.citra.citra_emu.model.Game
+import org.citra.citra_emu.pokehub.DuoTransport // PokéHub
 import org.citra.citra_emu.ui.main.MainActivity
 import org.citra.citra_emu.utils.BuildUtil
 import org.citra.citra_emu.utils.CitraDirectoryUtils
@@ -85,6 +86,7 @@ class EmulationActivity : AppCompatActivity() {
     private var isRotationBlocked: Boolean = true
     private var isEmulationRunning: Boolean = false
     private var isEmulationReady: Boolean = false
+    private var duoStarted: Boolean = false // PokéHub: Duo-Netz-Takt läuft solange das Spiel offen ist
 
     private fun ensureUserDirectoryReady(): Boolean {
         if (DirectoryInitialization.areCitraDirectoriesReady()) return true
@@ -169,6 +171,10 @@ class EmulationActivity : AppCompatActivity() {
 
         // TODO: all 3dsx homebrew will have titleId = 0, so make this use something different
         if (game != null && game.titleId != 0L) NativeLibrary.playTimeManagerStart(game.titleId)
+
+        // PokéHub: Duo-Verbindung starten (läuft auch bei geschlossenem PokéHub & kurz im Hintergrund)
+        DuoTransport.start()
+        duoStarted = true
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -297,6 +303,10 @@ class EmulationActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (duoStarted) { // PokéHub: Duo-Verbindung sauber schließen (Partner sieht „offline“ sofort)
+            DuoTransport.stop()
+            duoStarted = false
+        }
         EmulationLifecycleUtil.removeHook(onShutdown)
         NativeLibrary.playTimeManagerStop()
         isEmulationRunning = false

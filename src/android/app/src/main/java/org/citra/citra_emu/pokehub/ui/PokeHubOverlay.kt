@@ -70,6 +70,9 @@ fun PokeHubOverlay(controller: PokeHubController) {
         keyboard?.hide()
     }
 
+    // Dezentes Erstbegegnungs-Schild über dem Spiel (nur bei geschlossenem PokéHub)
+    EncounterBadge(controller)
+
     AnimatedVisibility(
         visible = controller.isOpen,
         enter = fadeIn(tween(150)) + slideInVertically(tween(200)) { it / 16 },
@@ -131,6 +134,8 @@ fun PokeHubOverlay(controller: PokeHubController) {
                                         HubPage.HOME -> HomePage(shown, controller.live, controller.run, controller.duo, onOpen = controller::open)
                                         HubPage.TEAM -> TeamPage(shown, controller)
                                         HubPage.HISTORY -> HistoryPage(shown, controller)
+                                        HubPage.ROUTES -> RoutesPage(shown, controller)
+                                        HubPage.DUO -> DuoPage(shown, controller)
                                         else -> HomePage(shown, controller.live, controller.run, controller.duo, onOpen = controller::open)
                                     }
                                 }
