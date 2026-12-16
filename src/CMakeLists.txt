@@ -204,6 +204,8 @@ add_subdirectory(network)
 add_subdirectory(input_common)
 # PokéHub: nuzlocke-core (Kopie aus dem melonDS-Fork) und eigener Code (Andocken, Menü)
 add_subdirectory(nuzlocke)
+# nuzlocke_core ist C++17 (u8path); Azahar baut mit C++20 und -Werror auf Android
+target_compile_options(nuzlocke_core PRIVATE $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wno-deprecated-declarations>)
 add_subdirectory(pokehub3ds)
 
 if (ENABLE_TESTS)

@@ -71,6 +71,7 @@
 #include "jni/input_manager.h"
 #include "jni/ndk_motion.h"
 #include "multiplayer.h"
+#include "pokehub3ds/pokehub3ds.h" // PokéHub
 #include "video_core/debug_utils/debug_utils.h"
 #include "video_core/gpu.h"
 #include "video_core/renderer_base.h"
@@ -248,6 +249,7 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath) {
     }
 
     Core::System& system{Core::System::GetInstance()};
+    pokehub3ds::install(system); // PokéHub: FrameEnd-Hook einmalig vor Spielstart anmelden
 
     if (!inserted_cartridge.empty()) {
         system.InsertCartridge(inserted_cartridge);

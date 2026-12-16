@@ -197,6 +197,8 @@ android {
         named("main") {
             // Set up path for downloaded native libraries
             jniLibs.srcDir(downloadedJniLibsPath)
+            // PokéHub: Spieldaten (oras-original.json) aus der Kern-Kopie als Assets
+            assets.srcDir("../../nuzlocke/data")
         }
     }
 }

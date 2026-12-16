@@ -10,6 +10,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
+import org.citra.citra_emu.pokehub.PokeHubNative
 import org.citra.citra_emu.utils.DirectoryInitialization
 import org.citra.citra_emu.utils.DocumentsTree
 import org.citra.citra_emu.utils.GraphicsUtil
@@ -59,6 +60,8 @@ class CitraApplication : Application() {
         logDeviceInfo()
         createNotificationChannel()
         NativeLibrary.playTimeManagerInit()
+        // PokéHub: Spieldaten aus den Assets laden, Run-Ordner und Duo-Host initialisieren
+        PokeHubNative.start(this)
     }
 
     fun logDeviceInfo() {

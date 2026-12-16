@@ -28,3 +28,7 @@
 -assumenosideeffects class android.util.Log {
     public static int v(...);
 }
+
+# PokéHub: JNI-Klassen vor R8-Shrinking schützen
+-keep class org.citra.citra_emu.pokehub.PokeHubNative { *; }
+-keep class org.citra.citra_emu.pokehub.DuoNative { *; }

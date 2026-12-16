@@ -32,9 +32,13 @@ add_library(citra-android SHARED
     performance_hint.h
     system_save_game.cpp
     native_log.cpp
+    # PokéHub: Android-Anbindung + JNI-Brücke (direkt in der Shared-Lib, damit JNI-Symbole nicht gestrippt werden)
+    ${CMAKE_SOURCE_DIR}/src/pokehub3ds/android/PokeHubAndroid3ds.cpp
+    ${CMAKE_SOURCE_DIR}/src/pokehub3ds/android/PokeHubAndroid3ds.h
+    ${CMAKE_SOURCE_DIR}/src/pokehub3ds/android/PokeHubJNI.cpp
 )
 
-target_link_libraries(citra-android PRIVATE audio_core citra_common citra_core input_common network)
+target_link_libraries(citra-android PRIVATE audio_core citra_common citra_core input_common network pokehub3ds)
 target_link_libraries(citra-android PRIVATE android camera2ndk inih jnigraphics log mediandk yuv)
 
 if (ENABLE_OPENGL)
