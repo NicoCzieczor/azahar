@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Blue Theme Colors -->
-    <color name="citra_primary_blue">#154FE2</color>
-    <color name="citra_primaryContainer_blue">#DCE1FF</color>
-    <color name="citra_onPrimaryContainer_blue">#001551</color>
-    <color name="citra_secondary_blue">#595D72</color>
-    <color name="citra_secondaryContainer_blue">#DEE1F9</color>
-    <color name="citra_onSecondaryContainer_blue">#161B2C</color>
-    <color name="citra_tertiary_blue">#75546F</color>
-    <color name="citra_tertiaryContainer_blue">#FFD7F5</color>
-    <color name="citra_onTertiaryContainer_blue">#2C1229</color>
-    <color name="citra_background_blue">#FEFBFF</color>
-    <color name="citra_onBackground_blue">#1B1B1F</color>
-    <color name="citra_surface_blue">#FEFBFF</color>
-    <color name="citra_onSurface_blue">#1B1B1F</color>
-    <color name="citra_surfaceVariant_blue">#E2E1EC</color>
-    <color name="citra_onSurfaceVariant_blue">#45464F</color>
-    <color name="citra_outline_blue">#767680</color>
-    <color name="citra_inverseOnSurface_blue">#F2F0F4</color>
-    <color name="citra_inverseSurface_blue">#303034</color>
-    <color name="citra_inversePrimary_blue">#B7C4FF</color>
-    <color name="citra_surfaceTint_blue">#154FE2</color>
+    <!-- PokéHub 3DS Default Theme Colors (Light-Variante, falls manuell Hell gewählt wird) -->
+    <color name="citra_primary_blue">#1456B8</color>
+    <color name="citra_primaryContainer_blue">#D6E7FF</color>
+    <color name="citra_onPrimaryContainer_blue">#081E4A</color>
+    <color name="citra_secondary_blue">#4D5880</color>
+    <color name="citra_secondaryContainer_blue">#DCE3F8</color>
+    <color name="citra_onSecondaryContainer_blue">#101A42</color>
+    <color name="citra_tertiary_blue">#C4364B</color>
+    <color name="citra_tertiaryContainer_blue">#FFD9DE</color>
+    <color name="citra_onTertiaryContainer_blue">#3E0914</color>
+    <color name="citra_background_blue">#F3F5FC</color>
+    <color name="citra_onBackground_blue">#101433</color>
+    <color name="citra_surface_blue">#F3F5FC</color>
+    <color name="citra_onSurface_blue">#101433</color>
+    <color name="citra_surfaceVariant_blue">#E4E8F6</color>
+    <color name="citra_onSurfaceVariant_blue">#454C6E</color>
+    <color name="citra_outline_blue">#7B84A8</color>
+    <color name="citra_inverseOnSurface_blue">#EFF2FC</color>
+    <color name="citra_inverseSurface_blue">#1E2242</color>
+    <color name="citra_inversePrimary_blue">#57D2FF</color>
+    <color name="citra_surfaceTint_blue">#1456B8</color>
 
     <!-- Red Theme Colors -->
     <color name="citra_primary_red">#E21515</color>

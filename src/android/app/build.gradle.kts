@@ -22,7 +22,7 @@ plugins {
  * next 680 years.
  */
 // PokéHub 3DS: feste App-Version für GitHub-Releases & In-App-Update (CI liest diese Zeile)
-val pokehubVersion = "0.1.0"
+val pokehubVersion = "0.1.1"
 val autoVersion = (((System.currentTimeMillis() / 1000) - 1451606400) / 10).toInt()
 val abiFilter = if (project.hasProperty("pokehubArm64Only")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64")
 

@@ -2092,7 +2092,7 @@ class SettingsFragmentPresenter(
                     R.array.themeModeEntries,
                     R.array.themeModeValues,
                     getValue = {
-                        preferences.getInt(CitraSettings.PREF_THEME_MODE, -1)
+                        preferences.getInt(CitraSettings.PREF_THEME_MODE, ThemeUtil.DEFAULT_THEME_MODE)
                     },
                     setValue = {
                         preferences.edit()

@@ -17,6 +17,7 @@ import org.citra.citra_emu.utils.GraphicsUtil
 import org.citra.citra_emu.utils.Log
 import org.citra.citra_emu.utils.MemoryUtil
 import org.citra.citra_emu.utils.PermissionsHandler
+import org.citra.citra_emu.utils.ThemeUtil
 
 class CitraApplication : Application() {
     private fun createNotificationChannel() {
@@ -51,6 +52,8 @@ class CitraApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         application = this
+        // PokéHub 3DS: Dunkles Navy-Design direkt beim App-Start setzen (kein weißes Aufblitzen)
+        ThemeUtil.applyDefaultThemeMode(this)
         documentsTree = DocumentsTree()
         if (PermissionsHandler.hasWriteAccess(applicationContext)) {
             DirectoryInitialization.start()

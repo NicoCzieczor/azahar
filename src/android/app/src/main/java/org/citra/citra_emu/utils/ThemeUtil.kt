@@ -59,9 +59,18 @@ object ThemeUtil {
         }
     }
 
+    // PokéHub 3DS: Standardmäßig im dunklen Navy-Design (passend zu Logo, Splash & Overlay)
+    const val DEFAULT_THEME_MODE = AppCompatDelegate.MODE_NIGHT_YES
+
+    fun applyDefaultThemeMode(context: android.content.Context) {
+        val themeMode = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+            .getInt(CitraSettings.PREF_THEME_MODE, DEFAULT_THEME_MODE)
+        AppCompatDelegate.setDefaultNightMode(themeMode)
+    }
+
     fun setThemeMode(activity: AppCompatActivity) {
         val themeMode = PreferenceManager.getDefaultSharedPreferences(activity.applicationContext)
-            .getInt(CitraSettings.PREF_THEME_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+            .getInt(CitraSettings.PREF_THEME_MODE, DEFAULT_THEME_MODE)
         activity.delegate.localNightMode = themeMode
         val windowController = WindowCompat.getInsetsController(
             activity.window,

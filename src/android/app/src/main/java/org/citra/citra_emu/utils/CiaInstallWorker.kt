@@ -30,20 +30,20 @@ class CiaInstallWorker(val context: Context, params: WorkerParameters) : Worker(
         context.getString(R.string.cia_install_notification_channel_id)
     )
         .setContentTitle(context.getString(R.string.install_cia_title))
-        .setSmallIcon(R.drawable.ic_stat_notification_logo)
+        .setSmallIcon(R.drawable.pokehub3ds_ic_notification) // PokéHub 3DS
     private val installStatusBuilder = NotificationCompat.Builder(
         context,
         context.getString(R.string.cia_install_notification_channel_id)
     )
         .setContentTitle(context.getString(R.string.install_cia_title))
-        .setSmallIcon(R.drawable.ic_stat_notification_logo)
+        .setSmallIcon(R.drawable.pokehub3ds_ic_notification) // PokéHub 3DS
         .setGroup(groupKeyCiaInstallStatus)
     private val summaryNotification = NotificationCompat.Builder(
         context,
         context.getString(R.string.cia_install_notification_channel_id)
     )
         .setContentTitle(context.getString(R.string.install_cia_title))
-        .setSmallIcon(R.drawable.ic_stat_notification_logo)
+        .setSmallIcon(R.drawable.pokehub3ds_ic_notification) // PokéHub 3DS
         .setGroup(groupKeyCiaInstallStatus)
         .setGroupSummary(true)
         .build()
