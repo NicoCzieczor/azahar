@@ -6,6 +6,7 @@
 // Hintergrund ab Programmstart (PokeHubDuo), auch wenn dieses Fenster zu ist.
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Shapes
 import PokeHub
@@ -25,6 +26,7 @@ Page {
     readonly property string busy: status.busy || ""
 
     property string view: "team"            // team | box | grave | open
+    property bool myTeamOpen: false         // eigenes Team im Duo standardmäßig eingeklappt (sieht man im Spiel selbst)
     property bool confirmLeave: false
     property bool codeTouched: false        // Feld einmal mit dem letzten Code vorbelegt
 
@@ -56,6 +58,18 @@ Page {
     function openPokedex(m) {
         page.StackView.view.push(Qt.resolvedUrl("PokemonPage.qml"),
                                  { speciesId: m.species, form: m.form ?? -1, female: m.female === true })
+    }
+    // Live-Kopie eines Team-Pokémon anhand seines Schlüssels (damit KP/Status in der offenen Schublade live mitgehen)
+    function liveTeamMon(key) {
+        if (!key)
+            return null
+        for (const side of [duo.partner, duo.me]) {
+            const list = side && side.team ? side.team : []
+            for (let i = 0; i < list.length; i++)
+                if (list[i].key === key)
+                    return list[i]
+        }
+        return null
     }
 
     // ── Ohne Session: erstellen oder beitreten ──
@@ -219,6 +233,7 @@ Page {
                         visible: !!page.duo.partner
                         side: page.duo.partner || ({})
                         title: page.partnerName
+                        ownerLabel: page.partnerName
                         live: page.status.partnerOnline === true
                         battle: !!page.duo.partner && page.duo.partner.battle === true
                     }
@@ -233,10 +248,89 @@ Page {
                         visible: !page.duo.me
                         text: "Lade deinen Spielstand im Spiel („Weiter“) – dein Team wird dann automatisch geteilt."
                     }
-                    TeamBlock {
+                    // Eigenes Team standardmäßig eingeklappt wie „Alle Orte“ bei Begegnungen (Nico, 16.12.2026)
+                    AbstractButton {
+                        id: myTeamToggle
                         visible: !!page.duo.me
+                        Layout.fillWidth: true
+                        implicitHeight: myTeamHead.implicitHeight + 22
+                        hoverEnabled: true
+                        onClicked: page.myTeamOpen = !page.myTeamOpen
+                        background: Rectangle {
+                            radius: 14
+                            border.width: 1
+                            border.color: myTeamToggle.hovered ? Theme.accent : Theme.line
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: Theme.cardTop }
+                                GradientStop { position: 1; color: Theme.cardBottom }
+                            }
+                        }
+                        contentItem: RowLayout {
+                            id: myTeamHead
+                            anchors.fill: parent
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 14
+                            spacing: 10
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    Label {
+                                        text: (page.duo.me && page.duo.me.name ? page.duo.me.name : "Du") + " (du)"
+                                        font.pixelSize: 15
+                                        font.weight: Font.Bold
+                                        color: Theme.text
+                                        elide: Text.ElideRight
+                                    }
+                                    Rectangle {
+                                        readonly property int cnt: page.duo.me && page.duo.me.team ? page.duo.me.team.length : 0
+                                        implicitWidth: myCountLbl.implicitWidth + 14
+                                        implicitHeight: 20
+                                        radius: 10
+                                        color: Theme.surface
+                                        Label {
+                                            id: myCountLbl
+                                            anchors.centerIn: parent
+                                            text: parent.cnt + " im Team"
+                                            font.pixelSize: 11
+                                            font.weight: Font.DemiBold
+                                            color: Theme.accent
+                                        }
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                }
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: page.duo.me
+                                          ? (page.duo.me.champion ? "Champ" : (page.duo.me.badges || 0) + " Orden")
+                                            + " · " + (page.duo.me.playTime || "") + " h"
+                                            + (page.duo.me.dead > 0 ? " · " + page.duo.me.dead + " tot" : "")
+                                          : ""
+                                    font.pixelSize: 12
+                                    color: Theme.muted
+                                }
+                            }
+                            LiveChip {
+                                visible: page.status.state !== "online" || Hub.live.inBattle === true
+                                lost: page.status.state !== "online"
+                                inBattle: page.status.state === "online" && Hub.live.inBattle === true
+                            }
+                            Label {
+                                text: page.myTeamOpen ? "▴" : "▾"
+                                font.pixelSize: 16
+                                font.weight: Font.Bold
+                                color: Theme.accent
+                            }
+                        }
+                    }
+                    TeamBlock {
+                        visible: !!page.duo.me && page.myTeamOpen
+                        showHeader: false
                         side: page.duo.me || ({})
                         title: (page.duo.me && page.duo.me.name ? page.duo.me.name : "Du") + " (du)"
+                        ownerLabel: page.duo.me && page.duo.me.name ? page.duo.me.name : "Du"
                         live: page.status.state === "online"
                         battle: Hub.live.inBattle === true
                     }
@@ -1116,11 +1210,14 @@ Page {
         id: block
         property var side: ({})
         property string title
+        property string ownerLabel: ""
+        property bool showHeader: true
         property bool live: false
         property bool battle: false
         Layout.fillWidth: true
         spacing: 10
         RowLayout {
+            visible: block.showHeader
             Layout.fillWidth: true
             spacing: 8
             ColumnLayout {
@@ -1163,11 +1260,11 @@ Page {
                     death: modelData.dead ? ({ level: modelData.deathLevel }) : undefined
                     mark: page.hasLinks && page.links.marks ? page.links.marks[modelData.key] : undefined
                     partners: page.hasLinks && page.links.partners ? (page.links.partners[modelData.key] || []) : []
-                    // Paar-Schublade mit allen Zeilen des Pokémon (zwei bei zwei Partnern); ohne Paare der Pokédex
+                    // Schublade mit Moveset/Details + allen Soul-Link-Zeilen (auch ohne Paar für Partner-Moveset)
                     onClicked: {
                         const ids = page.hasLinks && page.links.byKey ? (page.links.byKey[modelData.key] || []) : []
-                        if (ids.length > 0)
-                            pairSheet.openRows(ids, modelData)
+                        if (ids.length > 0 || !modelData.egg)
+                            pairSheet.openRows(ids, modelData, block.ownerLabel || block.title)
                         else
                             page.openPokedex(modelData)
                     }
@@ -1306,13 +1403,16 @@ Page {
         id: pairSheet
         property var ids: []
         property var snapshots: ({})
-        property var pokedex: null          // Team-Kachel: „Im Pokédex ansehen“
-        property string pickKey: ""         // "" = Knöpfe, sonst Partner-Auswahl für dieses Pokémon
+        property var pokedex: null          // Team-Kachel: Schnappschuss + „Im Pokédex ansehen“
+        property string detailKey: ""       // Schlüssel des angetippten Team-Pokémon (KP/Status live über Hub.duo)
+        property string detailOwner: ""
+        property string pickKey: ""         // "" = Details/Knöpfe, sonst Partner-Auswahl für dieses Pokémon
         property string confirm: ""         // offene Rückfrage: "act:…" oder Schlüssel des Shiny-Kandidaten
+        readonly property var detailMon: (page.duo, detailKey !== "" ? (page.liveTeamMon(detailKey) || pokedex) : null)
         readonly property var rows: (page.links, pairSheet.ids.map(id => page.row(id) || pairSheet.snapshots[id]).filter(r => !!r))
         readonly property var acts: page.actLists(rows)
 
-        function openRows(rowIds, mon) {
+        function openRows(rowIds, mon, owner) {
             const snap = {}
             for (const id of rowIds) {
                 const r = page.row(id)
@@ -1322,6 +1422,8 @@ Page {
             ids = rowIds
             snapshots = snap
             pokedex = mon || null
+            detailKey = mon && mon.key ? mon.key : ""
+            detailOwner = owner || ""
             pickKey = ""
             confirm = ""
             sheetFlick.contentY = 0
@@ -1376,7 +1478,7 @@ Page {
         Connections {
             target: Hub
             function onDuoLinksChanged() {
-                if (pairSheet.opened && (!page.hasLinks || pairSheet.rows.length === 0))
+                if (pairSheet.opened && (page.mySlot === 0 || (!pairSheet.detailMon && (!page.hasLinks || pairSheet.rows.length === 0))))
                     pairSheet.close()
             }
         }
@@ -1416,6 +1518,19 @@ Page {
                     color: Theme.line
                 }
 
+                // Pokémon-Details + Live-KP + Moveset (beim Antippen einer Team-Kachel, Nico 16.12.2026)
+                TeamMonDetail {
+                    visible: pairSheet.pickKey === "" && !!pairSheet.detailMon
+                    mon: pairSheet.detailMon || ({})
+                    owner: pairSheet.detailOwner
+                }
+                Rectangle {
+                    visible: pairSheet.pickKey === "" && !!pairSheet.detailMon && pairSheet.rows.length > 0
+                    Layout.fillWidth: true
+                    implicitHeight: 1
+                    color: Theme.line
+                }
+
                 // Knöpfe der Zeilen
                 Repeater {
                     model: pairSheet.pickKey === "" ? pairSheet.rows : []
@@ -1443,6 +1558,262 @@ Page {
                 PickPartner { visible: pairSheet.pickKey !== "" }
             }
                 }
+            }
+        }
+    }
+
+    // Details eines Team-Pokémon in der Duo-Schublade: Kopf + Live-KP neben den Typen, Fähigkeit/Item/Wesen (+Wirkung), Attacken
+    component TeamMonDetail: ColumnLayout {
+        id: td
+        property var mon: ({})
+        property string owner: ""
+        readonly property int hp: mon.hp || 0
+        readonly property int maxHp: mon.maxHp || 0
+        readonly property real hpPct: maxHp > 0 ? Math.max(0, Math.min(100, hp * 100 / maxHp)) : 0
+        readonly property color hpCol: Theme.hpColor(hpPct)
+        readonly property string statusTag: mon.dead ? "☠ TOT" : (mon.fainted ? "K.O." : (mon.status || ""))
+        Layout.fillWidth: true
+        spacing: 12
+
+        // Kopf: Sprite + Name + Art/Lv + Typen & Live-KP nebeneinander
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            Image {
+                Layout.preferredWidth: 68
+                Layout.preferredHeight: 68
+                asynchronous: true
+                source: td.mon.egg ? "" : Theme.spriteUrl(td.mon.sprite, td.mon.female)
+                sourceSize: Theme.smoothSprites ? Qt.size(136, 136) : Qt.size(0, 0)
+                smooth: Theme.smoothSprites
+                mipmap: Theme.smoothSprites
+                fillMode: Image.PreserveAspectFit
+                onStatusChanged: {
+                    if (status === Image.Error && !td.mon.egg) {
+                        const fb = Theme.spriteFallbackUrl(td.mon.sprite, td.mon.female)
+                        if (fb !== "" && String(source) !== fb)
+                            source = fb
+                    }
+                }
+                layer.enabled: td.mon.fainted === true || td.mon.dead === true
+                layer.effect: MultiEffect { saturation: -1.0; brightness: -0.15 }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Label {
+                        Layout.fillWidth: true
+                        text: td.mon.nick || ""
+                        font.pixelSize: 19
+                        font.weight: Font.Bold
+                        color: Theme.text
+                        elide: Text.ElideRight
+                    }
+                    GenderMark { gender: td.mon.egg ? 2 : (td.mon.gender ?? 2) }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: (td.mon.egg ? "Ei" : (td.mon.name || "")
+                           + (td.mon.formName ? " (" + td.mon.formName + ")" : "")
+                           + " · Lv " + (td.mon.level || 0) + (td.mon.shiny ? "  ✦" : ""))
+                          + (td.owner !== "" ? " · " + td.owner : "")
+                    font.pixelSize: 12
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                }
+                // Typen + Live-KP-Leiste direkt daneben (Nico, 16.12.2026)
+                RowLayout {
+                    visible: !td.mon.egg
+                    Layout.fillWidth: true
+                    Layout.topMargin: 2
+                    spacing: 8
+                    Row {
+                        spacing: 4
+                        Repeater {
+                            model: td.mon.types || []
+                            TypeChip {
+                                required property var modelData
+                                enabled: false
+                                small: true
+                                typeId: modelData
+                                text: Hub.types[modelData] ? Hub.types[modelData].de : "???"
+                            }
+                        }
+                    }
+                    ColumnLayout {
+                        visible: td.maxHp > 0
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 88
+                        spacing: 3
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Label {
+                                text: td.hp + "/" + td.maxHp + " KP"
+                                font.pixelSize: 11
+                                font.family: "Consolas"
+                                font.weight: Font.Bold
+                                color: td.hpCol
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                visible: td.statusTag !== ""
+                                implicitWidth: stLbl.implicitWidth + 8
+                                implicitHeight: 15
+                                radius: 4
+                                color: Theme.statusColor(td.statusTag)
+                                Label {
+                                    id: stLbl
+                                    anchors.centerIn: parent
+                                    text: td.statusTag
+                                    font.pixelSize: 9
+                                    font.weight: Font.Black
+                                    color: Theme.onColor(Theme.statusColor(td.statusTag))
+                                }
+                            }
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 6
+                            radius: 3
+                            color: Theme.bg
+                            Rectangle {
+                                width: parent.width * td.hpPct / 100
+                                height: parent.height
+                                radius: 3
+                                color: td.hpCol
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fähigkeit, Item, Wesen (mit +/− bzw. Neutral direkt im Wesen-Feld)
+        RowLayout {
+            visible: !td.mon.egg && !!(td.mon.ability || td.mon.item || td.mon.nature)
+            Layout.fillWidth: true
+            spacing: 8
+            FactPill {
+                label: "Fähigkeit"
+                value: td.mon.ability || "—"
+            }
+            FactPill {
+                label: "Item"
+                value: td.mon.item || "—"
+            }
+            FactPill {
+                label: "Wesen"
+                value: td.mon.nature || "—"
+                sub: td.mon.natureEffect || ""
+            }
+        }
+
+        // Attacken (4 Zeilen mit Typ-Farbbalken, Kategorie-Plakette und AP)
+        Label {
+            visible: !td.mon.egg && !!td.mon.moves && td.mon.moves.length > 0
+            text: "ATTACKEN"
+            font.pixelSize: 11
+            font.weight: Font.Black
+            font.letterSpacing: 1.2
+            color: Theme.accent
+        }
+        ColumnLayout {
+            visible: !td.mon.egg && !!td.mon.moves && td.mon.moves.length > 0
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+                model: td.mon.egg ? [] : (td.mon.moves || [])
+                RowLayout {
+                    id: mvRow
+                    required property var modelData
+                    readonly property var catStyle: Theme.moveCat(modelData.cat || "status")
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Rectangle {
+                        implicitWidth: 6
+                        implicitHeight: 22
+                        radius: 3
+                        color: Theme.typeColor(mvRow.modelData.type)
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: mvRow.modelData.name || ""
+                        font.pixelSize: 14
+                        color: Theme.text
+                        elide: Text.ElideRight
+                    }
+                    Rectangle {
+                        implicitWidth: catLbl.implicitWidth + 10
+                        implicitHeight: 20
+                        radius: 5
+                        color: mvRow.catStyle[0]
+                        Label {
+                            id: catLbl
+                            anchors.centerIn: parent
+                            text: mvRow.catStyle[2]
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            color: mvRow.catStyle[1]
+                        }
+                    }
+                    Label {
+                        text: "AP " + (mvRow.modelData.pp ?? 0) + "/" + (mvRow.modelData.maxPp ?? 0)
+                        font.pixelSize: 12
+                        font.family: "Consolas"
+                        color: (mvRow.modelData.pp ?? 1) === 0 ? Theme.faintRed : Theme.muted
+                    }
+                }
+            }
+        }
+    }
+
+    component FactPill: Rectangle {
+        id: fp
+        property string label: ""
+        property string value: ""
+        property string sub: ""
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        Layout.fillHeight: true
+        implicitHeight: fpCol.implicitHeight + 14
+        radius: 10
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.line
+        ColumnLayout {
+            id: fpCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            spacing: 1
+            Label {
+                Layout.fillWidth: true
+                text: fp.label
+                font.pixelSize: 11
+                color: Theme.muted
+                elide: Text.ElideRight
+            }
+            Label {
+                Layout.fillWidth: true
+                text: fp.value
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                color: Theme.text
+                elide: Text.ElideRight
+            }
+            Label {
+                visible: fp.sub !== ""
+                Layout.fillWidth: true
+                text: fp.sub
+                font.pixelSize: 10
+                color: fp.sub === "Neutral" ? Theme.muted : Theme.accent
+                elide: Text.ElideRight
             }
         }
     }
