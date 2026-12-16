@@ -302,13 +302,13 @@ public:
     {
         return pokehub3ds::originalData(file, variant).get();
     }
-    // Phase 5: nur Team & Boxen und Verlauf – Begegnungen (Phase 6), Duo (7), Run (9), Nachschlagen/Rechner (10)
+    // Phase 6: Team & Boxen, Verlauf und Begegnungen – Duo (7), Run (9), Nachschlagen/Rechner (10)
     // bleiben bis dahin auf der Startseite ausgeblendet (Nico 15.12.2026)
     QVariantMap features() const override
     {
         return {
             {QStringLiteral("team"), true},     {QStringLiteral("history"), true}, {QStringLiteral("run"), false},
-            {QStringLiteral("routes"), false},  {QStringLiteral("duo"), false},    {QStringLiteral("pokedex"), false},
+            {QStringLiteral("routes"), true},   {QStringLiteral("duo"), false},    {QStringLiteral("pokedex"), false},
             {QStringLiteral("types"), false},   {QStringLiteral("catch"), false},  {QStringLiteral("damage"), false},
         };
     }

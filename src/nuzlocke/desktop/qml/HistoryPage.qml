@@ -32,40 +32,52 @@ Page {
                   gone: "Verschwunden", rewind: "Savestate", missed: "Verpasst" })[t] || t
     }
 
-    Flickable {
+    ListView {
+        id: list
         anchors.fill: parent
-        contentHeight: column.implicitHeight + 2 * Theme.pad
+        topMargin: Theme.pad
+        bottomMargin: Theme.pad
+        spacing: 8
+        clip: true
+        cacheBuffer: 400
         boundsBehavior: Flickable.StopAtBounds
+        model: page.shown
         ScrollIndicator.vertical: ScrollIndicator { }
 
-        ColumnLayout {
-            id: column
-            x: Theme.pad
-            y: Theme.pad
-            width: parent.width - 2 * Theme.pad
-            spacing: 8
-
+        header: Item {
+            width: list.width
+            height: seg.implicitHeight + 12
             Segmented {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.bottomMargin: 4
+                id: seg
+                anchors.horizontalCenter: parent.horizontalCenter
                 options: [{ value: "important", text: "Wichtig" }, { value: "all", text: "Alles" }]
                 current: page.filter
                 onPicked: value => page.filter = value
             }
+        }
 
-            Repeater {
-                model: page.shown
-                delegate: Loader {
-                    id: item
-                    required property var modelData
-                    Layout.fillWidth: true
-                    sourceComponent: page.major.indexOf(modelData.type) >= 0 ? bigCard : smallRow
-                }
+        delegate: Item {
+            id: wrap
+            required property var modelData
+            width: list.width
+            height: item.implicitHeight
+            Loader {
+                id: item
+                x: Theme.pad
+                width: parent.width - 2 * Theme.pad
+                readonly property var modelData: wrap.modelData
+                sourceComponent: page.major.indexOf(wrap.modelData.type) >= 0 ? bigCard : smallRow
             }
+        }
 
+        footer: Item {
+            width: list.width
+            height: page.shown.length === 0 ? emptyLabel.implicitHeight + 48 : 0
             Label {
-                Layout.fillWidth: true
-                Layout.topMargin: 40
+                id: emptyLabel
+                x: Theme.pad
+                y: 40
+                width: parent.width - 2 * Theme.pad
                 visible: page.shown.length === 0
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap

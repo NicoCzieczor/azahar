@@ -285,34 +285,59 @@ Page {
     Popup {
         id: detail
         property var mon: null
-        function show(m) { mon = m; open() }
+        function show(m) { mon = m; detailFlick.contentY = 0; open() }
 
-        // Einfahren über „slide“ (0 = unten raus, 1 = ganz drin), nie über y selbst: Eine Animation auf y überschreibt die
-        // Bindung, danach öffnete die Schublade außerhalb des Bildes und schluckte jeden Klick (Nicos Fehler 03.12.2026)
-        property real slide: 0
+        // Popup selbst bleibt fest am unteren Rand (y-Bindung nie animieren, sonst öffnet die Schublade unsichtbar
+        // außerhalb des Bildes – Nicos Fehler 03.12.2026). Statt NumberAnimation auf dem GUI-Thread gleitet das innere
+        // Blatt per GPU-YAnimator auf dem Render-Thread mit vollen 144 FPS (auch bei 300 % Turbo in Azahar).
         width: page.width
         height: Math.min(page.height * 0.88, detailColumn.implicitHeight + 2 * Theme.pad + 8)
         x: 0
-        y: page.height - height * slide
+        y: page.height - height
         padding: 0
+        clip: true
         modal: true
         dim: false   // kein halbtransparenter Schleier (Nico: nichts halbtransparent); Tippen daneben schließt trotzdem
-        enter: Transition { NumberAnimation { property: "slide"; from: 0; to: 1; duration: 180; easing.type: Easing.OutCubic } }
-        exit: Transition { NumberAnimation { property: "slide"; from: 1; to: 0; duration: 140; easing.type: Easing.InCubic } }
-        background: Rectangle {
-            color: Theme.window
-            topLeftRadius: 20
-            topRightRadius: 20
-            border.color: Theme.tint(Theme.line, Theme.accent, 0.4)   // klar abgesetzt, ohne Schleier dahinter
-            border.width: 1
+        background: null
+        onAboutToShow: detailSheet.y = detail.height > 0 ? detail.height : page.height * 0.6
+        onOpened: detailSheet.y = 0
+        enter: Transition {
+            YAnimator {
+                target: detailSheet
+                from: detail.height > 0 ? detail.height : page.height * 0.6
+                to: 0
+                duration: 180
+                easing.type: Easing.OutCubic
+            }
+        }
+        exit: Transition {
+            YAnimator {
+                target: detailSheet
+                from: 0
+                to: detail.height
+                duration: 140
+                easing.type: Easing.InCubic
+            }
         }
 
-        Flickable {
-            anchors.fill: parent
-            contentHeight: detailColumn.implicitHeight + 2 * Theme.pad
-            boundsBehavior: Flickable.StopAtBounds
-            clip: true
-            ScrollIndicator.vertical: ScrollIndicator { }
+        contentItem: Item {
+            Rectangle {
+                id: detailSheet
+                width: parent.width
+                height: parent.height
+                color: Theme.window
+                topLeftRadius: 20
+                topRightRadius: 20
+                border.color: Theme.tint(Theme.line, Theme.accent, 0.4)   // klar abgesetzt, ohne Schleier dahinter
+                border.width: 1
+
+                Flickable {
+                    id: detailFlick
+                    anchors.fill: parent
+                    contentHeight: detailColumn.implicitHeight + 2 * Theme.pad
+                    boundsBehavior: Flickable.StopAtBounds
+                    clip: true
+                    ScrollIndicator.vertical: ScrollIndicator { }
 
             ColumnLayout {
                 id: detailColumn
@@ -514,6 +539,7 @@ Page {
                         visible: (detailColumn.m.ballKey || "") !== ""
                         Layout.preferredWidth: 30
                         Layout.preferredHeight: 30
+                        asynchronous: true
                         source: Theme.itemSpriteUrl(detailColumn.m.ballKey || "")
                         smooth: false
                         fillMode: Image.PreserveAspectFit
@@ -555,6 +581,8 @@ Page {
                         page.StackView.view.push(Qt.resolvedUrl("PokemonPage.qml"),
                                                  { speciesId: m.species, form: m.form ?? -1, female: m.female === true })
                     }
+                }
+            }
                 }
             }
         }

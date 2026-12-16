@@ -1341,24 +1341,36 @@ Page {
             close()
         }
 
-        property real slide: 0
         width: page.width
         height: Math.min(page.height * 0.88, sheetColumn.implicitHeight + 2 * Theme.pad + 8)
         x: 0
-        y: page.height - height * slide
+        y: page.height - height
         padding: 0
+        clip: true
         modal: true
         dim: false   // kein Schleier (Nico: nichts halbtransparent); Klicken daneben schließt trotzdem
-        enter: Transition { NumberAnimation { property: "slide"; from: 0; to: 1; duration: 180; easing.type: Easing.OutCubic } }
-        exit: Transition { NumberAnimation { property: "slide"; from: 1; to: 0; duration: 140; easing.type: Easing.InCubic } }
-        onClosed: { confirm = ""; pickKey = "" }
-        background: Rectangle {
-            color: Theme.window
-            topLeftRadius: 20
-            topRightRadius: 20
-            border.color: Theme.tint(Theme.line, Theme.accent, 0.4)
-            border.width: 1
+        background: null
+        onAboutToShow: pairSheetBody.y = pairSheet.height > 0 ? pairSheet.height : page.height * 0.6
+        onOpened: pairSheetBody.y = 0
+        enter: Transition {
+            YAnimator {
+                target: pairSheetBody
+                from: pairSheet.height > 0 ? pairSheet.height : page.height * 0.6
+                to: 0
+                duration: 180
+                easing.type: Easing.OutCubic
+            }
         }
+        exit: Transition {
+            YAnimator {
+                target: pairSheetBody
+                from: 0
+                to: pairSheet.height
+                duration: 140
+                easing.type: Easing.InCubic
+            }
+        }
+        onClosed: { confirm = ""; pickKey = "" }
 
         // Zeilen weg (z. B. Session verlassen) → zu
         Connections {
@@ -1369,10 +1381,21 @@ Page {
             }
         }
 
-        Flickable {
-            id: sheetFlick
-            anchors.fill: parent
-            contentHeight: sheetColumn.implicitHeight + 2 * Theme.pad
+        contentItem: Item {
+            Rectangle {
+                id: pairSheetBody
+                width: parent.width
+                height: parent.height
+                color: Theme.window
+                topLeftRadius: 20
+                topRightRadius: 20
+                border.color: Theme.tint(Theme.line, Theme.accent, 0.4)
+                border.width: 1
+
+                Flickable {
+                    id: sheetFlick
+                    anchors.fill: parent
+                    contentHeight: sheetColumn.implicitHeight + 2 * Theme.pad
             boundsBehavior: Flickable.StopAtBounds
             clip: true
             ScrollIndicator.vertical: ScrollIndicator { }
@@ -1418,6 +1441,8 @@ Page {
 
                 // Partner wählen
                 PickPartner { visible: pairSheet.pickKey !== "" }
+            }
+                }
             }
         }
     }
