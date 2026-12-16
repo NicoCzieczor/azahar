@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PokéHub 3DS: dunkles PokéHub-Navy als Splash-Hintergrund (wie PokéHub Emu Android) -->
+    <color name="pokehub_splash_bg">#0D0F2B</color>
+</resources>

@@ -5,6 +5,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <group android:translateX="2.5">
     <path
         android:pathData="M34,27 H68 Q71,27 71,30 V31 H74 Q76,31 76,33 V38 Q76,40 74,40 H71 V78 Q71,81 68,81 H34 Q31,81 31,78 V30 Q31,27 34,27 Z"
         android:strokeColor="#FFFFFF"
@@ -30,4 +31,5 @@
     <path
         android:pathData="M48.5,58 A2.5,2.5 0 1,1 53.5,58 A2.5,2.5 0 1,1 48.5,58 Z"
         android:fillColor="#FFFFFF" />
+    </group>
 </vector>

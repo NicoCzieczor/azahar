@@ -8,6 +8,9 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
+    <!-- Optisch zentriert (+2,5 dp nach rechts, weil die 3DS-Nase rechts optisch leichter ist als der Korpus) -->
+    <group android:translateX="2.5">
+
     <!-- Weicher Schein hinter der 3DS-Spielkarte -->
     <path
         android:pathData="M34,27 H68 Q71,27 71,30 V31 H74 Q76,31 76,33 V38 Q76,40 74,40 H71 V78 Q71,81 68,81 H34 Q31,81 31,78 V30 Q31,27 34,27 Z"
@@ -124,4 +127,6 @@
         android:pathData="M49.2,58 A1.8,1.8 0 1,1 52.8,58 A1.8,1.8 0 1,1 49.2,58 Z"
         android:strokeColor="#11142D"
         android:strokeWidth="1.2" />
+
+    </group>
 </vector>
