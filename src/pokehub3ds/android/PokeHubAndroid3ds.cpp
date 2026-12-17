@@ -128,11 +128,11 @@ std::string activeGameCode(bool* activeOut = nullptr)
     return id ? nuzlocke::oras::titleCode(id) : std::string();
 }
 
-// Welche Seiten PokéHub 3DS aktuell anbietet (Phase 8: Hauptfunktionen + Duo; Run in Phase 9, Rechner in Phase 10)
+// Welche Seiten PokéHub 3DS aktuell anbietet (Phase 9: Hauptfunktionen + Run + Duo; Rechner in Phase 10)
 nlohmann::json featureFlags()
 {
     return {
-        {"team", true},    {"history", true}, {"run", false},  {"routes", true},
+        {"team", true},    {"history", true}, {"run", true},   {"routes", true},
         {"duo", true},     {"pokedex", false}, {"types", false}, {"catch", false},
         {"damage", false},
     };
@@ -159,19 +159,23 @@ void setup(const std::string& filesDir)
     nuzlocke::Log::write("PokéHub 3DS gestartet (Android)");
 
     const std::string defaultFile = nuzlocke::orasModule().dataFile();
-    std::shared_ptr<const nuzlocke::GameData> data = originalData(defaultFile);
+    std::shared_ptr<const nuzlocke::GameData> data = originalData(defaultFile, "omegaruby");
 
     const std::string runs = filesDir + "/runs";
     nuzlocke::Log::write("Run-Dateien: " + runs);
     nuzlocke::Session& s = pokehub3ds::session();
     s.setRunDir(runs);
     s.setDataProvider([](const nuzlocke::GameModule& game) -> std::shared_ptr<const nuzlocke::GameData> {
+        const unsigned long long id = pokehub3ds::currentTitleId();
+        std::string variant = id ? nuzlocke::identifyGame(nuzlocke::oras::titleCode(id)).key : std::string();
+        if (variant.empty() && game.key() == "oras")
+            variant = "omegaruby";
         {
             std::lock_guard<std::mutex> lock(g_mutex);
-            if (g_data && g_data->game == game.key())
+            if (g_data && g_data->game == game.key() && g_data->variant == variant)
                 return g_data;
         }
-        return originalData(game.dataFile());
+        return originalData(game.dataFile(), variant);
     });
 
     std::lock_guard<std::mutex> lock(g_mutex);
@@ -222,6 +226,21 @@ std::string liveJson()
 
     const nuzlocke::Session::Live l = s.live();
     const nuzlocke::GameId game = nuzlocke::identifyGame(code);
+    // Edition (Omega Rubin vs. Alpha Saphir) bei Spielstart automatisch nachziehen (Team Magma / Team Aqua)
+    if (!game.dataFile.empty() && (!data || data->variant != game.key))
+    {
+        if (auto switched = originalData(game.dataFile, game.key))
+        {
+            std::lock_guard<std::mutex> lock(g_mutex);
+            if (g_data != switched)
+            {
+                g_data = switched;
+                dataChangedLocked();
+            }
+            data = g_data;
+            dataRev = g_dataRevision;
+        }
+    }
     const nuzlocke::GameModule* module = code.empty() ? nullptr : nuzlocke::moduleForCode(code);
 
     std::string state;
@@ -309,7 +328,7 @@ std::string runJson()
     const std::shared_ptr<const nuzlocke::RunState> run = s.run();
     const nlohmann::json out = {
         {"summary", nuzlocke::views::runSummary(*data, run.get(), contents.get())},
-        {"page", nlohmann::json::object()},
+        {"page", nuzlocke::views::runPage(*data, run.get(), contents.get())},
     };
     std::string json = dump(out);
     std::lock_guard<std::mutex> lock(g_mutex);

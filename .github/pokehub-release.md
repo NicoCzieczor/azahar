@@ -1,5 +1,5 @@
-**PokéHub 3DS 0.1.1** – Design- & Branding-Update für **Omega Rubin & Alpha Saphir**:
+**PokéHub 3DS 0.1.2** – **Run-Seite** für **Omega Rubin & Alpha Saphir**:
 
-- **PokéHub-Design für die ganze App:** dunkles PokéHub-Navy als Standarddesign mit abgerundeten Karten, Cyan-Icons und abgestimmter Navigationsleiste (Hellmodus weiterhin in den Einstellungen wählbar).
-- **Alle Logos & Startbildschirm im PokéHub-Stil:** zentriertes 3DS-App-Icon, dunkler Splash-Screen mit 3DS-Spielkarte, neues PokéHub-3DS-Logo in Einstellungen, „Über uns“ und Ersteinrichtung sowie eigenes Statusleisten-Symbol.
-- **Weiterhin an Bord:** Live-Team & Boxen, Verlauf & Tode, Begegnungen + Erstbegegnungs-Schild, Soul-Link-Duo mit Live-KP & Attacken-Schublade, verschiebbarer Pokéball-Button und In-App-Updates.
+- **Neue Run-Seite:** Nächster Story-Kampf mit aktuellem Level-Cap (13 Caps von Felizia 14 bis Champ Troy 59), alle 8 Hoenn-3D-Orden, Run-Bilanz (Pokémon / Tot / Verschwunden), der komplette Story-Weg (27 Kämpfe je Edition – Omega Rubin mit Team Magma, Alpha Saphir mit Team Aqua, Rivale Maike/Brix je nach Geschlecht) und dein Friedhof.
+- **Level-Cap-Warnung im Team:** Pokémon über dem nächsten Level-Cap werden auf der Team-Seite jetzt automatisch markiert; Orden-Ereignisse im Verlauf zeigen die echten Hoenn-Orden und Arenaleiter.
+- **Fortschritt automatisch:** Orden und Champ-Sieg (Ruhmeshalle) werden live aus dem Spielstand erkannt.

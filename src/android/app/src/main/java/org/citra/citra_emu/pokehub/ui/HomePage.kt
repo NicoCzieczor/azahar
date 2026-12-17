@@ -27,8 +27,8 @@ import kotlinx.serialization.json.JsonObject
  * PokéHub 3DS: Startseite – zeigt nur Seiten, die das Spiel schon unterstützt (Nico, 15.12.2026).
  * Vorlage: HomePage.qml / HomePage.kt.
  */
-// Teil 3: Team, Verlauf, Begegnungen und Duo freigeschaltet (Run in Phase 9, Rechner in Phase 10).
-private val BUILT_UI_FEATURES = setOf("team", "history", "routes", "duo")
+// Phase 9: Team, Run, Verlauf, Begegnungen und Duo freigeschaltet (Rechner in Phase 10).
+private val BUILT_UI_FEATURES = setOf("team", "run", "history", "routes", "duo")
 
 @Composable
 fun HomePage(entry: HubEntry, live: JsonObject?, run: JsonObject?, duo: JsonObject?, onOpen: (HubPage) -> Unit) {

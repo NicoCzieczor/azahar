@@ -133,6 +133,7 @@ fun PokeHubOverlay(controller: PokeHubController) {
                                     when (shown.page) {
                                         HubPage.HOME -> HomePage(shown, controller.live, controller.run, controller.duo, onOpen = controller::open)
                                         HubPage.TEAM -> TeamPage(shown, controller)
+                                        HubPage.RUN -> RunPage(shown, controller)
                                         HubPage.HISTORY -> HistoryPage(shown, controller)
                                         HubPage.ROUTES -> RoutesPage(shown, controller)
                                         HubPage.DUO -> DuoPage(shown, controller)
